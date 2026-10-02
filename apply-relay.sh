@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 
 ENDPOINT="wss://YOUR-TUNNEL-ADDRESS"
 
-if [ -f .env ]; then set -a; source .env; set +a; fi
+if [ -f .env.sinch ]; then set -a; source .env.sinch; set +a; fi
 : "${PROJECT_ID:?Set PROJECT_ID in .env or environment}"
 : "${KEY_ID:?Set KEY_ID in .env or environment}"
 : "${KEY_SECRET:?Set KEY_SECRET in .env or environment}"

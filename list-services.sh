@@ -4,7 +4,7 @@
 #   ./list-services.sh
 set -euo pipefail
 cd "$(dirname "$0")/.."            # repo root (where .env lives)
-ENV_FILE=.env
+ENV_FILE=.env.sinch
 [ -f "$ENV_FILE" ] && { set -a; source "$ENV_FILE"; set +a; }
 : "${PROJECT_ID:?Set PROJECT_ID in .env first}"
 : "${KEY_ID:?Set KEY_ID in .env first}"
