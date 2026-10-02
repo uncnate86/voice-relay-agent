@@ -29,5 +29,5 @@ if [ "$FAIL" -eq 0 ]; then echo "READY FOR THE CALL"; else echo "FIX THE ✗ ABO
 if curl -s -o /dev/null -m 3 http://127.0.0.1:8877/; then
     ok "console bridge serving (https://YOUR-TUNNEL-ADDRESS/console)"
 else
-    echo "  (console bridge not running — optional: ./serve_consoles.py)"
+    bad "console DOWN — install its agent: cp launchd/com.example.voice-relay-console.plist.example ~/Library/LaunchAgents/com.example.voice-relay-console.plist && launchctl bootstrap gui/\$(id -u) ~/Library/LaunchAgents/com.example.voice-relay-console.plist"
 fi
