@@ -4,7 +4,7 @@
 #
 #   1) Put credentials in the repo-root .env (copy .env.example if you haven't):
 #        PROJECT_ID, KEY_ID, KEY_SECRET, SERVICE_ID
-#      or export them in your shell.
+#      (cp .env.sinch.example .env.sinch first)
 #   2) ./apply-relay.sh   (from this 4.1-voice-relay folder)
 #
 # Endpoint is your Tailscale Funnel URL — stable, no re-config on restarts.
