@@ -25,3 +25,9 @@ fi
 
 echo "== $PASS pass, $FAIL fail =="
 if [ "$FAIL" -eq 0 ]; then echo "READY FOR THE CALL"; else echo "FIX THE ✗ ABOVE BEFORE THE DEMO"; fi
+# console bridge gate (optional — the live-call dashboard)
+if curl -s -o /dev/null -m 3 http://127.0.0.1:8877/; then
+    ok "console bridge serving (https://YOUR-TUNNEL-ADDRESS/console)"
+else
+    echo "  (console bridge not running — optional: ./serve_consoles.py)"
+fi

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Voice Relay — Live Call Console</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#11151f; --panel2:#151b28; --line:#232b3d;
+    --text:#dfe6f3; --dim:#8b96ad; --mono:'SF Mono',ui-monospace,Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+       min-height:100vh;padding:20px 24px 32px}
+  header{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+  h1{font-size:21px;font-weight:700;letter-spacing:.2px}
+  h1 span{color:#5b8cff}
+  #conn{font-family:var(--mono);font-size:12px;padding:3px 10px;border-radius:20px;background:#23304a;color:#9db4de}
+  #conn.on{background:#123b27;color:#5eff9d}
+  #conn.off{background:#47161d;color:#ff7d8a}
+  .sub{color:var(--dim);font-size:12.5px;margin-bottom:14px}
+  #stats{display:flex;gap:18px;margin-bottom:14px;flex-wrap:wrap}
+  .stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 16px;min-width:120px}
+  .stat b{display:block;font-size:22px;font-family:var(--mono);font-weight:700}
+  .stat span{font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.8px}
+  #timeline{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;height:calc(100vh - 235px);min-height:420px;overflow-y:auto}
+  .row{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid #1a2030;align-items:baseline}
+  .t{font-family:var(--mono);font-size:11px;color:var(--dim);min-width:86px;text-align:right;flex-shrink:0}
+  .tag{font-family:var(--mono);font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:6px;flex-shrink:0;min-width:64px;text-align:center}
+  .tag.connect{background:#2b1f4d;color:#c3a6ff}
+  .tag.stt{background:#4a3413;color:#ffc266}
+  .tag.llm{background:#123b27;color:#5eff9d}
+  .tag.tts{background:#122c47;color:#6db8ff}
+  .tag.event{background:#1f2733;color:#9aa7bf}
+  .tag.sys{background:#33161b;color:#ff7d8a}
+  .msg{font-size:14.5px;line-height:1.45;word-break:break-word}
+  .msg .txt{color:#eaf1ff}
+  .msg .meta{color:var(--dim);font-size:12px;font-family:var(--mono)}
+  .lat{display:inline-block;margin-left:8px;font-family:var(--mono);font-size:10.5px;background:#1d2736;color:#9db4de;padding:1px 7px;border-radius:5px}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Voice Relay <span>LIVE</span></h1>
+    <div id="conn" class="off">connecting…</div>
+    <div class="sub">phone → Sinch STT/TTS ⇄ wss:// relay ⇄ LLM — text only, in real time</div>
+  </header>
+
+  <div id="stats">
+    <div class="stat"><b id="s-turns">0</b><span>turns</span></div>
+    <div class="stat"><b id="s-lat">—</b><span>last LLM</span></div>
+    <div class="stat"><b id="s-avg">—</b><span>avg LLM</span></div>
+    <div class="stat"><b id="s-tok">0</b><span>tokens</span></div>
+    <div class="stat"><b id="s-int">0</b><span>barge-ins</span></div>
+  </div>
+
+  <div id="timeline"></div>
+
+<script>
+(async function(){
+  // find the SSE bridge: same-origin first (works when page is served over a tunnel),
+  // then localhost ports (when opened as a local file on the demo Mac)
+  let es=null;
+  const candidates=[];
+  if(location.protocol.startsWith('http')) { candidates.push(new URL('/console/events', location.origin).href); candidates.push(new URL('/events', location.origin).href); }
+  candidates.push('http://127.0.0.1:8877/events','http://127.0.0.1:8878/events');
+  for(const u of candidates){
+    try{
+      es=new EventSource(u);
+      await new Promise((res,rej)=>{es.onopen=res;setTimeout(rej,2500)});
+      break;
+    }catch(e){es.close&&es.close();es=null}
+  }
+  const conn=document.getElementById('conn'),tl=document.getElementById('timeline');
+  const stats={turns:0,latencies:[],tokens:0,int:0};
+  const $=id=>document.getElementById(id);
+  function setConn(s){conn.textContent=s;conn.className=s==='live'?'on':s==='reconnecting'?'':'off'}
+  if(!es){setConn('offline');tl.innerHTML='<div style="color:#8b96ad;font-family:monospace;padding:40px;text-align:center">No telemetry bridge reachable.<br><br>On the DEMO MAC run:<br><code style="color:#5b8cff">cd voice-relay-agent && ./serve_consoles.py</code><br>and funnel it: <code style="color:#5b8cff">tailscale funnel --bg 8877</code></div>';return}
+  es.onopen=()=>setConn('live');
+  es.onerror=()=>{setConn('reconnecting')};
+  es.onmessage=(ev)=>{
+    const d=JSON.parse(ev.data);
+    if(d.kind==='snapshot'){d.rows.forEach(add);return}
+    add(d);
+  };
+  function add(d){
+    const cls={STT:'stt',LLM:'llm',TTS:'tts',CONNECT:'connect',EVENT:'event',SYS:'sys'}[d.kind]||'event';
+    let body='';
+    if(d.kind==='STT') body=`<span class="txt">"${esc(d.text)}"</span>`;
+    else if(d.kind==='LLM') body=`<span class="txt">"${esc(d.text)}"</span>${d.lat?`<span class="lat">${d.lat}</span>`:''}${d.tok?`<span class="lat">${d.tok} tok</span>`:''}`;
+    else if(d.kind==='TTS') body=`<span class="txt">${esc(d.text)}</span>`;
+    else body=`<span class="txt">${esc(d.text)}</span>`;
+    const row=document.createElement('div');row.className='row';
+    row.innerHTML=`<div class="t">${esc(d.ts)}</div><div class="tag ${cls}">${d.kind}</div><div class="msg">${body}</div>`;
+    tl.appendChild(row);
+    while(tl.childNodes.length>400) tl.removeChild(tl.firstChild);
+    tl.scrollTop=tl.scrollHeight;
+    // stats
+    if(d.kind==='STT'){stats.turns++;$('s-turns').textContent=stats.turns}
+    if(d.kind==='LLM'){
+      if(d.latS){stats.latencies.push(d.latS);
+        $('s-lat').textContent=d.lat; 
+        const a=stats.latencies.reduce((x,y)=>x+y,0)/stats.latencies.length;
+        $('s-avg').textContent=a.toFixed(2)+'s';
+        $('s-avg').style.color=a<1.5?'#5eff9d':a<3?'#ffc266':'#ff7d8a';
+      }
+      if(d.tokN){stats.tokens+=d.tokN;$('s-tok').textContent=stats.tokens}
+    }
+    if(d.kind==='EVENT'&&/barge|interrupt/i.test(d.text)){stats.int++;$('s-int').textContent=stats.int}
+  }
+  function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+})();
+</script>
+</body>
+</html>
