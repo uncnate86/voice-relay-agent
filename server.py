@@ -14,6 +14,7 @@ Protocol (from agent-relay.asyncapi.yml):
 import asyncio
 import json
 import os
+import time
 from dotenv import load_dotenv
 import websockets
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
@@ -120,13 +121,18 @@ def _to_lc_messages(history: list[dict]) -> list:
 async def invoke_llm(history: list[dict]) -> str:
     """Return the full LLM reply as a single string."""
     response = await LLM.ainvoke(_to_lc_messages(history))
+    _u = getattr(response, "usage_metadata", None) \
+        or (getattr(response, "response_metadata", None) or {}).get("token_usage")
+    if _u:
+        print(f"    [LLM usage] {_u}")
     return response.content
 
 
 # ── WebSocket helpers ──────────────────────────────────────────────────────────
 def _log_ws(direction: str, raw: str) -> None:
     preview = raw if len(raw) <= 200 else raw[:200] + "…"
-    print(f"  WS {direction} {preview}")
+    ts = time.strftime("%H:%M:%S") + f".{int(time.time()*1000)%1000:03d}"
+    print(f"  [{ts}] WS {direction} {preview}")
 
 
 async def _send(websocket, payload: str) -> None:
@@ -173,11 +179,13 @@ async def handle_connection(websocket):
                 if not user_text:
                     continue
                 print(f"    STT → {user_text!r}")
+                _t0 = time.perf_counter()
                 history.append({"role": "user", "content": user_text})
 
                 try:
                     full_reply = await invoke_llm(history)
-                    print(f"    LLM ← {full_reply[:80]!r}{'…' if len(full_reply) > 80 else ''}")
+                    _dt = f"{time.perf_counter() - _t0:.2f}s"
+                    print(f"    [({_dt}) LLM turn complete incl. network+model] LLM ← {full_reply[:80]!r}{'…' if len(full_reply) > 80 else ''}")
                     await _send(websocket, json.dumps({
                         "command": "text",
                         "text": full_reply,
