@@ -1,7 +1,8 @@
 websockets
 python-dotenv
 langchain-core
-langchain-ollama      # for PROVIDER=ollama
+langchain-ollama        # for PROVIDER=ollama
+langchain-openai        # for PROVIDER=openai-compatible (NVIDIA NIM, Grok/xAI, ...)
 # langchain-openai    # optional: PROVIDER=openai
 # langchain-anthropic # optional: PROVIDER=claude
 # langchain-google-genai  # optional: PROVIDER=gemini

@@ -86,7 +86,21 @@ def _build_llm():
             # (silence on the call) and adds latency. OLLAMA_THINK=1 to enable.
             kwargs["reasoning"] = os.getenv("OLLAMA_THINK", "0") == "1"
         return ChatOllama(**kwargs)
-    raise ValueError(f"Unknown PROVIDER={PROVIDER!r}. Use 'openai', 'claude', 'gemini', or 'ollama'.")
+    if PROVIDER == "openai-compatible":
+        # Any OpenAI-compatible /chat/completions endpoint: NVIDIA NIM (integrate.api.nvidia.com),
+        # Grok (api.x.ai/v1), Together, Fireworks, LM Studio, vLLM…
+        from langchain_openai import ChatOpenAI
+        base = os.getenv("LLM_BASE_URL", "").rstrip("/")
+        if not API_KEY and not base.startswith("http://"):
+            raise ValueError("PROVIDER=openai-compatible needs API_KEY (and LLM_BASE_URL unless local).")
+        return ChatOpenAI(
+            model=MODEL,
+            api_key=API_KEY or "not-needed",
+            base_url=base or None,
+            temperature=TEMPERATURE,
+            max_tokens=MAX_TOKENS,
+        )
+    raise ValueError(f"Unknown PROVIDER={PROVIDER!r}. Use 'openai', 'claude', 'gemini', 'ollama', or 'openai-compatible'.")
 
 LLM = _build_llm()
 
