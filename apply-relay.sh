@@ -9,7 +9,7 @@
 #
 # Endpoint is your Tailscale Funnel URL — stable, no re-config on restarts.
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
 
 ENDPOINT="wss://YOUR-TUNNEL-ADDRESS"
 

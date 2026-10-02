@@ -3,7 +3,7 @@
 # and writes SERVICE_ID into .env.sinch. No editor needed.
 #   ./list-services.sh
 set -euo pipefail
-cd "$(dirname "$0")/.."            # script sits at repo root; credentials in .env.sinch
+cd "$(dirname "$0")"               # script sits at repo root; credentials in .env.sinch
 ENV_FILE=.env.sinch
 [ -f "$ENV_FILE" ] && { set -a; source "$ENV_FILE"; set +a; }
 : "${PROJECT_ID:?Set PROJECT_ID in .env first}"
