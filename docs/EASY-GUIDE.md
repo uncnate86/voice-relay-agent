@@ -1,0 +1,515 @@
+# Build your own AI phone line — the plain-English guide
+
+**What you'll end up with:** a real phone number that, when anyone calls it, is
+answered by an AI that listens, thinks, and talks back. You'll set it up yourself
+by copying and pasting the commands in this guide. No programming experience needed.
+
+**What it costs: $0 to try.**
+
+| Piece | What it does | Free option |
+|---|---|---|
+| **Sinch** | Gives you the phone number; turns the caller's speech into text and your AI's text back into speech | Every new account gets free trial credits and a **free test number** that can receive calls for your first two weeks |
+| **NVIDIA** | The "brain" that writes the answers | Free API key at [build.nvidia.com](https://build.nvidia.com) for prototyping (rate-limited) |
+| **ngrok** | A secure "door" from the internet to your computer | Free tier |
+| **Python** | Runs the small server program on your computer | Free from [python.org](https://www.python.org/downloads/) |
+
+**What you need:** a computer (Mac or Windows), a phone to call yourself from, and
+about 45 minutes. No credit card is needed for the trial.
+
+> **The honest fine print:** the Sinch trial is for learning — your test number
+> receives calls for two weeks, one call at a time, with calls capped at a few
+> minutes. After that, you add a payment method to Sinch to keep a real number
+> running (a few dollars a month plus pennies per minute). The NVIDIA free tier is
+> for prototyping: it's rate-limited and it logs the prompts and answers, so don't
+> send secrets or private data. Everything below works within those limits.
+
+---
+
+## The big picture
+
+```mermaid
+graph TD
+    A["Someone dials<br>your Sinch number"] --> B["SINCH<br>the phone company for software<br>answers - listens - speaks"]
+    B -->|"turns speech into text<br>through a secure pipe"| C["TUNNEL (ngrok)<br>a door to your computer from the internet"]
+    C --> D["YOUR COMPUTER<br>one small program that moves text"]
+    D -->|"sends the caller's words"| E["NVIDIA AI BRAIN<br>free with your account"]
+    E -->|"writes the reply"| D
+    D -->|"sends the reply text back"| C
+    C -->|"text goes back to Sinch"| B
+    B -->|"Emma reads the reply aloud<br>to your caller"| A
+    style B fill:#fff6d1
+    style E fill:#d1f0e8
+```
+
+You never touch audio. The clever part — listening and talking — is done for you by
+Sinch. Your computer only shuffles text between Sinch and the AI.
+
+**You'll create three free accounts, in this order: Sinch → NVIDIA → ngrok.**
+
+---
+
+# Part 1 — Sinch: your phone number (and your keys)
+
+## 1. Create your account
+
+1. Go to <https://dashboard.sinch.com/signup> and sign up (email, or Google/Microsoft
+   if offered). Confirm your email if they ask.
+2. Signing up with your own mobile number verifies it automatically — handy, because
+   the trial lets you call **verified numbers** only, and that includes test calls.
+
+## 2. Accept the terms
+
+In the Sinch **Build Dashboard** (<https://dashboard.sinch.com>), open
+**Programmable Voice** and accept the terms and conditions. A default voice
+"service" is created for you automatically — that's the container your number and
+its call script belong to.
+
+## 3. Activate your free test number
+
+Your free test number is waiting for you:
+
+1. Go to **Numbers** in the left menu, or open
+   <https://dashboard.sinch.com/numbers/buy-numbers?show=get-test-number&redirect=numbers/overview>.
+2. Activate the test number. When a box asks for **Voice configuration**, choose your
+   **Programmable Voice default service**.
+3. You now have a real US phone number you can call. (You can't buy extra numbers
+   during the trial — the test number is the one.)
+
+> **Trial limits, so there are no surprises:** one call at a time; each call is capped
+> at a few minutes; the test number receives calls for your first two weeks; outbound
+> calls only go to numbers you've verified (the one you signed up with is already
+> verified).
+
+## 4. Get your keys (needed for the optional terminal scripts)
+
+You **do not** need keys to make your first call if you paste the call script into the
+dashboard (Part 7). But grab them now — they let the helper scripts configure Sinch for
+you, and they're how every Sinch API call is authenticated.
+
+1. Go to **Access keys**: <https://dashboard.sinch.com/settings/access-keys>
+2. Click **Create Access Key**. Give it a name like `voice-relay`.
+3. Copy the **Key ID** and the **Key Secret**. **The secret is shown only once** — if
+   you lose it, delete the key and make a new one.
+4. Find your **Project ID** at
+   <https://dashboard.sinch.com/settings/project-settings>.
+
+Keep all three together in a safe note for now — you'll paste them into a file called
+`.env.sinch` in Part 8. The names map like this:
+
+| Sinch dashboard | What it is | Goes in the file as |
+|---|---|---|
+| Project ID | Your Sinch project | `PROJECT_ID` |
+| Key ID | Your access key's ID | `KEY_ID` |
+| Key Secret | Your access key's password | `KEY_SECRET` |
+
+**That's all for Sinch for now** — leave the dashboard open; we'll come back in Part 7.
+
+---
+
+# Part 2 — NVIDIA: your free AI key
+
+1. Go to <https://build.nvidia.com> and sign in (or create a free account). This also
+   makes you a member of the free NVIDIA Developer Program.
+2. Open the **Models** page and filter for **Free Endpoint** (those are the ones included
+   in the free tier).
+3. Pick a small, fast chat model — phone calls need quick answers. Avoid "reasoning"
+   models for a phone bot; they spend their time "thinking" and can answer with
+   silence. Click the model you want.
+4. Click **Get API Key** (also labeled **Generate API Key**) and copy the key. It
+   starts with `nvapi-`. Store it like a password — anyone who has it can use your
+   quota. Accept the API Trial Terms if asked.
+5. Look at the model's name on that page and copy it **exactly** — that is your
+   **Model ID**. For example: `nvidia/nemotron-3.5-lightning-30b-a3b`. Model names
+   change over time, so always use the ID shown on the site today.
+
+Two things to know about the free tier:
+
+- Most models allow up to about **40 requests per minute** — plenty for testing, not
+  meant for a busy real phone line.
+- NVIDIA **records prompts and replies** to improve its products. That means: don't
+  tell the bot secrets, and don't use it for private business or personal data.
+
+> **Prefer no account at all?** You can run an AI model on your own computer with
+> [Ollama](https://ollama.com) instead (`PROVIDER=ollama`, `MODEL=llama3.1:8b`). It's
+> free and private, but the computer has to be reasonably modern and the first reply
+> is slower. The README covers it.
+
+---
+
+# Part 3 — ngrok: your free tunnel
+
+The tunnel is a small program that lets Sinch reach the server on your computer. You
+don't need to understand networking — just do these three steps.
+
+1. Go to <https://ngrok.com> and **Sign up** (free).
+2. Download ngrok for your computer from the download page (or follow the install
+   instructions your ngrok dashboard shows) and unzip it. On a Mac, drag `ngrok` into
+   your home folder.
+3. Your ngrok dashboard shows a one-line command like
+   `ngrok config add-authtoken 2abc...`. Copy it, paste it into Terminal (see Part 4
+   for how to open Terminal), press Enter. You only ever do this once.
+
+**Don't start ngrok yet** — you'll do that in Part 6, together with the server.
+
+> **One honest quirk:** the free ngrok address **changes every time you restart it**.
+> You'll paste the new address into Sinch each time it changes. If you keep the
+> computer on and ngrok running, the address stays the same.
+
+---
+
+# Part 4 — Python and the project files
+
+## 1. Install Python (skip if you already have it)
+
+1. Go to <https://www.python.org/downloads/> and download the big button for your
+   computer (Mac or Windows).
+2. Run the installer and keep clicking Continue / Agree / Install.
+   **Windows:** on the first screen, tick **"Add python.exe to PATH"** before clicking
+   Install.
+
+## 2. Open Terminal
+
+- **Mac:** press `Cmd + Space`, type `terminal`, press Enter.
+- **Windows:** open the Start menu, type `PowerShell`, press Enter.
+
+A black window with a blinking cursor opens. You'll paste commands into it — paste
+with `Cmd + V` (Mac) or `Right-click` / `Ctrl + V` (Windows), then press Enter.
+
+## 3. Get the project files
+
+The code lives in a public GitHub project: <https://github.com/uncnate86/voice-relay-agent>.
+Pick whichever option is easier:
+
+**Option A — no extra software (easiest):**
+
+1. Open <https://github.com/uncnate86/voice-relay-agent> in your browser.
+2. Click the green **Code** button → **Download ZIP**. It lands in your Downloads folder.
+3. Double-click the ZIP to unzip it.
+4. In Terminal, paste:
+   - **Mac:**
+     ```bash
+     cd ~/Downloads/voice-relay-agent-main
+     ```
+   - **Windows (PowerShell):**
+     ```powershell
+     cd ~\Downloads\voice-relay-agent-main
+     ```
+
+**Option B — with `git` (if you have it):**
+
+```bash
+cd ~/Documents
+git clone https://github.com/uncnate86/voice-relay-agent.git
+cd voice-relay-agent
+```
+
+(Mac may say "install command line developer tools" — click Install, wait, then run
+the two lines again.)
+
+## 4. Install what the server needs
+
+Paste this whole block into Terminal and press Enter. You'll see lots of downloading
+text; wait until it stops and you get your prompt back.
+
+**Mac:**
+
+```bash
+python3 -m venv .venv
+./.venv/bin/pip install -r requirements.txt
+```
+
+**Windows:**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+```
+
+---
+
+# Part 5 — give your AI its settings
+
+1. Still in the project folder in Terminal, make your own settings file from the
+   template:
+
+   **Mac:** `cp .env.example .env` then `open -e .env`
+   **Windows:** `copy .env.example .env` then `notepad .env`
+
+   This opens the file in a text editor.
+
+2. Replace **everything** in the file with exactly this, filling in your two values:
+
+   ```bash
+   PROVIDER=openai-compatible
+   LLM_BASE_URL=https://integrate.api.nvidia.com/v1
+   API_KEY=nvapi-PASTE-YOUR-NVIDIA-KEY-HERE
+   MODEL=PASTE-THE-MODEL-ID-FROM-NVIDIA
+   TEMPERATURE=0.7
+   MAX_TOKENS=450
+   GREETING=Hello! You've reached my AI phone line. How can I help?
+   PORT=8765
+   ```
+
+   - `API_KEY`: the NVIDIA key from Part 2 (starts with `nvapi-`).
+   - `MODEL`: the exact Model ID from Part 2 (for example
+     `nvidia/nemotron-3.5-lightning-30b-a3b`).
+   - `GREETING`: the first sentence the caller hears. Keep it short — one sentence.
+
+   There is a short video in the project (`voice-relay-explainer.mp4`) if you want to
+   see how the pieces move.
+
+3. Save the file (`Cmd + S` on Mac, `Ctrl + S` on Windows) and close the editor.
+
+4. **Want a different personality or job for your assistant?** Open `system_prompt.md`
+   in the same way and rewrite it in plain English (for example: "You are the
+   receptionist for Joe's Plumbing. You answer questions about opening hours and take
+   messages."). Save it. The assistant re-reads it every time you start the server.
+
+> **Your NVIDIA key is the only secret in your setup.** It lives in `.env` on your
+> computer and is never sent to GitHub. Don't share that file, screenshot it, or paste
+> its contents in a chat.
+
+---
+
+# Part 6 — start the server and test it without a phone
+
+You'll use **two** Terminal windows from here on: one for the server (the brain), one
+for the tunnel.
+
+**Window 1 — start the server:**
+
+```bash
+cd ~/Downloads/voice-relay-agent-main        # or wherever you unzipped/cloned it
+```
+
+```bash
+# Mac
+./.venv/bin/python server.py
+
+# Windows
+.venv\Scripts\python server.py
+```
+
+You should see:
+
+```text
+[*] Provider: openai-compatible  Model: ...  Temp: 0.7  MaxTokens: 450
+[*] Agent Relay listening on ws://0.0.0.0:8765
+```
+
+**Leave this window alone** — it's your AI's brain. Closing it = hangup.
+
+**Window 2 — prove it works before going near a phone:** open a new Terminal window
+(Mac: `Cmd + N` or `Cmd + T`; Windows: open another PowerShell window), `cd` to the same
+folder, then run the fake-caller test:
+
+```bash
+# Mac
+./.venv/bin/python smoke_test.py ws://127.0.0.1:8765
+
+# Windows
+.venv\Scripts\python smoke_test.py ws://127.0.0.1:8765
+```
+
+This pretends to be Sinch: it connects, hears the greeting, asks a question, and
+checks the AI answers. If it ends with **`SMOKE OK — full round-trip works`**, your
+server and NVIDIA key both work. If not, jump to **If something goes wrong** below
+and fix it now — before the phone enters the picture.
+
+---
+
+# Part 7 — open the tunnel and connect Sinch
+
+**Window 2 — start the tunnel:** (stop the smoke test first if it's still waiting;
+`Ctrl + C` stops anything.)
+
+```bash
+ngrok http 8765
+```
+
+ngrok shows a **Forwarding** line like:
+
+```text
+https://abc123.ngrok-free.app -> http://localhost:8765
+```
+
+**Your relay address is that address with `wss://` instead of `https://`:**
+
+```text
+wss://abc123.ngrok-free.app
+```
+
+(No slash at the end. Copy it carefully — one typo and Sinch can't reach you.)
+
+**Now tell Sinch to send calls to it:**
+
+1. Back in the Sinch Build Dashboard, go to **Numbers** → click your test number.
+2. Find the **Voice configuration** section and click **Edit** / **Configure call
+   behaviour**. (Dashboard labels move around; you're looking for anything mentioning
+   **call behaviour** or **SVAML**.)
+3. Choose **Predefined call behaviour** — the option where you paste a script.
+4. Delete whatever is in the editor and paste this **exactly**, replacing
+   `wss://abc123.ngrok-free.app` with your address:
+
+   ```json
+   {
+     "callName": "caller",
+     "commands": [
+       { "command": "answer" },
+       { "command": "bridgeCall", "bridgeName": "main-bridge" },
+       {
+         "command": "dial",
+         "callName": "voice_relay_call",
+         "to": {
+           "type": "VOICE_RELAY",
+           "voiceRelay": {
+             "endpoint": "wss://abc123.ngrok-free.app",
+             "ttsVoice": "Emma",
+             "sttLanguage": "en-US"
+           }
+         },
+         "events": {
+           "onAnswer": [
+             { "command": "bridgeCall", "bridgeName": "main-bridge" }
+           ]
+         }
+       }
+     ],
+     "events": {
+       "onHangup": [
+         { "command": "hangup", "callName": "voice_relay_call" }
+       ]
+     }
+   }
+   ```
+
+   What the fields mean: `endpoint` is your tunnel address (must start `wss://`, no
+   slash at the end); `ttsVoice: "Emma"` is the voice that reads the replies;
+   `sttLanguage: "en-US"` is the language callers speak.
+
+5. **Save it. Now wait about 10 minutes.** Sinch spreads configuration changes across
+   its network; calling sooner can ring, beep, and hang up. This wait is the number-one
+   cause of "it doesn't work".
+
+6. **Call your Sinch test number from your phone.** You should hear the greeting, ask a
+   question, and get an answer. In Window 1 you'll see the live transcript scroll by.
+
+**If the call works: congratulations — you built an AI phone line.** To hang up the
+whole thing, press `Ctrl + C` in both windows (or just close them).
+
+---
+
+# Part 8 — after the first call
+
+## Every time you want it running
+
+Two windows, two commands:
+
+1. **Window 1:** `cd` to the project folder, then `./.venv/bin/python server.py`
+   (Windows: `.venv\Scripts\python server.py`).
+2. **Window 2:** `ngrok http 8765`.
+3. Look at the ngrok **Forwarding** address. If it's the same as what's in Sinch, call
+   and go. If it changed (it does on every ngrok restart), paste the new `wss://`
+   address into the Sinch number's call behaviour and wait ~10 minutes.
+
+When you're done for the day, close both windows. Nothing runs, nothing bills.
+
+## Watch the call live (optional)
+
+The project includes a live console — a page that shows the caller's words, the AI's
+reply (with speed and token counts), and the spoken answer as they happen:
+
+```bash
+./.venv/bin/python serve_consoles.py
+```
+
+Then open <http://127.0.0.1:8877> in your browser while you call. It only listens on
+your own computer (don't expose it to the internet).
+
+## Optional: let the scripts configure Sinch for you
+
+If you'd rather not paste the script into the dashboard — or you want to make calls with
+the Sinch API later — put your keys (from Part 1, step 4) into a second settings file:
+
+```bash
+cp .env.sinch.example .env.sinch
+open -e .env.sinch             # Windows: notepad .env.sinch
+```
+
+Fill in `PROJECT_ID`, `KEY_ID`, `KEY_SECRET`, `SINCH_NUMBER` (your test number in
+`+1...` form) and `RELAY_WSS_URL` (your current `wss://...` tunnel address). Save. Then,
+from the project folder:
+
+```bash
+./list-services.sh     # lists your Sinch voice services; pick yours (press Enter) → saves SERVICE_ID
+./apply-relay.sh       # pushes the same call script to that service
+./check.sh             # health check: server, tunnel, AI, logs → expect "READY FOR THE CALL"
+```
+
+(These are Mac/Linux shell scripts — on Windows use the dashboard paste in Part 7
+instead. `check.sh` needs `RELAY_WSS_URL` in `.env.sinch` to test through the tunnel.)
+
+## When the free trial ends
+
+The two-week test number and trial credits are finite. To keep a real line running:
+add a payment method in the Sinch dashboard, rent a number, and keep going. Usage is
+pay-as-you-go — see <https://sinch.com/voice/pricing/>. The NVIDIA key stays free for
+prototyping; if you outgrow it, any OpenAI-compatible paid endpoint or a local Ollama
+model works with the same file (see the README).
+
+---
+
+# If something goes wrong (plain-English triage)
+
+| What happens | What it means | What to do |
+|---|---|---|
+| The fake-caller test says `SMOKE OK` | Server + NVIDIA key work | Go to Part 7. |
+| Smoke test fails with an error about `API_KEY` | Missing or wrong key in `.env` | Check it starts with `nvapi-` and the file looks exactly like Part 5. Save and restart the server. |
+| Smoke test fails with `model not found` / 404 / "not available" | Your Model ID is wrong or no longer offered free | Go back to build.nvidia.com, pick a model with a **Free Endpoint**, copy the exact ID into `.env`, restart the server. |
+| Smoke test fails with `401` / unauthorized | The NVIDIA key is wrong or expired | Generate a new key at build.nvidia.com and update `.env`. |
+| Smoke test fails with "can't connect" | The server isn't running, or you're in the wrong folder | Make sure Window 1 shows "listening on ws://0.0.0.0:8765" and that both windows are in the project folder. |
+| Call beeps and hangs up instantly | Sinch can't reach your computer, or the script on the number is wrong | Is ngrok still running and showing a Forwarding address? Does the Sinch endpoint start `wss://` with no trailing slash? Did you change it in the last 10 minutes? Wait and retry. |
+| Call answers but is silent, then ends | Mid-update (the 10-minute rule), or the greeting is very long | Wait 2–3 minutes and call again. Keep `GREETING` to one short sentence. |
+| Silence right after changing a setting or restarting | Sinch needs time to settle | Wait, then call. Never re-edit in the minute after a failure. |
+| Tunnel address changed on its own | Free ngrok rotates addresses per restart | Paste the new `wss://` address into Sinch, wait ~10 minutes. |
+| It answered but talks in circles or reads out "thinking" | You picked a reasoning model | Pick a non-reasoning model from the NVIDIA list (README explains), or run Ollama with `OLLAMA_THINK=0`. |
+| You get a "limit" or "quota" error from NVIDIA | Free-tier rate limit | Wait a minute; if it persists, try another Free Endpoint model. |
+| `python3: command not found` (Mac) | Python isn't installed | Install from python.org (Part 4) and open a fresh Terminal. |
+| `.venv/bin/pip: No such file or directory` | The Python setup step didn't run | Re-run the Part 4 install block from the project folder. |
+| The console page is blank | You opened it before the server logged anything, or the wrong page | Start `serve_consoles.py`, make a call, then open <http://127.0.0.1:8877> again. |
+
+**Golden rule: change one thing → save/restart → wait → test → then change the next.**
+
+---
+
+# Cheat sheet — what lives where
+
+| Thing | Where | Secret? |
+|---|---|---|
+| Phone number + call script | Sinch Build Dashboard | no |
+| Sinch keys (`PROJECT_ID`, `KEY_ID`, `KEY_SECRET`) | `.env.sinch` on your computer | **yes** |
+| NVIDIA key | `.env` on your computer | **yes — treat like a password** |
+| Tunnel address | ngrok window (changes on restart) → Sinch call behaviour | no |
+| The server program | your `voice-relay-agent` folder | no |
+| The assistant's personality | `system_prompt.md` in that folder | no |
+| Health check | `./check.sh` (Mac/Linux) | no — want "READY FOR THE CALL" |
+
+**Words you might see, in one line each**
+
+- **Terminal** — the text window where you paste commands.
+- **`.env` file** — a plain text file of settings for the program; `.env.sinch` holds
+  your Sinch keys. Never share either file.
+- **LLM / model** — the AI that writes the replies ("large language model").
+- **API key** — a long password that lets a program use a service.
+- **Tunnel / endpoint** — a public web address (`wss://...`) that forwards to your computer.
+- **SVAML** — Sinch's name for the little call-routing script you paste in Part 7.
+- **STT / TTS** — speech-to-text (Sinch writing down what the caller says) and
+  text-to-speech (Sinch reading the reply aloud).
+
+---
+
+*Found a step that no longer matches what you see? Sinch and NVIDIA update their
+dashboards without notice — open an issue on the repository and say which step and
+what you saw. Everything else technical (providers, Ollama, the live console,
+always-on setup) is in [`README.md`](../README.md) and
+[`docs/ARCHITECTURE.md`](ARCHITECTURE.md).*

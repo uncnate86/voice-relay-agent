@@ -1,0 +1,7 @@
+websockets
+python-dotenv
+langchain-core
+langchain-ollama      # for PROVIDER=ollama
+# langchain-openai    # optional: PROVIDER=openai
+# langchain-anthropic # optional: PROVIDER=claude
+# langchain-google-genai  # optional: PROVIDER=gemini
