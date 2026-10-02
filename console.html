@@ -124,6 +124,16 @@
     const cls={live:'live',connecting:'connecting',reconnecting:'reconnecting',offline:'offline'}[state]||'offline';
     const txt={'live':'Live','connecting':'Connecting…','reconnecting':'Reconnecting…','offline':'Offline — bridge not found'}[state];
     conn.className='pill '+cls; conn.textContent=label||txt;
+    const empty=$('empty');
+    if(empty){
+      if(state==='live'){
+        empty.innerHTML='Bridge connected — waiting for a call.<br>Rows appear here live the moment someone dials the demo line.';
+      }else if(state==='offline'){
+        empty.innerHTML='Telemetry bridge not reachable.<br><br>On the demo Mac: <code>./serve_consoles.py</code> then reload this page.';
+      }else{
+        empty.innerHTML='Reaching the bridge…';
+      }
+    }
   }
   function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 
