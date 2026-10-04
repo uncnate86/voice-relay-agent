@@ -125,18 +125,29 @@ class H(BaseHTTPRequestHandler):
 
 
 def tail():
-    with open(LOG, "r", errors="replace") as f:
-        f.seek(0, 2)
-        while True:
-            line = f.readline()
-            if not line:
-                time.sleep(0.3)
-                continue
-            ev = parse(line)
-            if ev:
-                LAST_ROWS.append(ev)
-                del LAST_ROWS[:-200]
-                broadcast(ev)
+    # Self-healing: if the log file is missing (cleanup tools, log rotation),
+    # wait for it instead of dying silently — a dead tail thread means the
+    # console stays "Live" but shows no rows.
+    while True:
+        try:
+            with open(LOG, "r", errors="replace") as f:
+                f.seek(0, 2)
+                while True:
+                    line = f.readline()
+                    if not line:
+                        time.sleep(0.3)
+                        continue
+                    ev = parse(line)
+                    if ev:
+                        LAST_ROWS.append(ev)
+                        del LAST_ROWS[:-200]
+                        broadcast(ev)
+        except FileNotFoundError:
+            print(f"[!] log missing ({LOG}) — waiting for it to reappear…")
+            time.sleep(2)
+        except Exception as e:
+            print(f"[!] tail error: {e} — restarting tail")
+            time.sleep(2)
 
 
 if __name__ == "__main__":
