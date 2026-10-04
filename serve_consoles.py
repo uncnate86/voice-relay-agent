@@ -81,8 +81,8 @@ def parse(line: str):
         return None  # the [emma] row already shows the words; playback ticks are noise
     if "textPlaybackStop" in line_r:
         return {"ts": ts, "kind": "EVENT", "text": "Emma finished speaking"}
-    if "DTMF received" in line_r:
-        return None  # the STT → [keypad] row carries it — one row, not two
+    if "dtmf" in line_r:
+        return {"ts": ts, "kind": "EVENT", "text": "keypad tone received"}
     if "Session ended" in line_r:
         return {"ts": ts, "kind": "SYS", "text": "call session ended"}
     if "Connection closed" in line_r:
