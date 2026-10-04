@@ -229,28 +229,9 @@ async def handle_connection(websocket):
             elif command == "interrupt":
                 print(f"    interrupt-detect  reason={msg.get('reason')}")
 
-            # ── dtmf received (keypad → conversation, like any IVR input) ─────
+            # ── dtmf received ─────────────────────────────────────────────────
             elif command == "dtmf":
-                _seq = msg.get("sequence") or msg.get("digit") or "?"
-                print(f"    DTMF received  sequence={_seq!r}")
-                _dtmf_t0 = time.perf_counter()
-                _user = f"[keypad] pressed {_seq}"
-                print(f"    STT → {_user!r}")
-                history.append({"role": "user", "content": _user})
-                try:
-                    full_reply = await invoke_llm(history)
-                    _lat = time.perf_counter() - _dtmf_t0
-                    print(f"    [emma] {full_reply}")
-                    print(f"    [({_lat:.2f}s) LLM turn complete incl. network+model]")
-                    await _send(websocket, json.dumps({
-                        "command": "text",
-                        "text": full_reply,
-                        "isLast": True,
-                        "isInterruptible": True,
-                    }))
-                    history.append({"role": "assistant", "content": full_reply})
-                except Exception as exc:
-                    print(f"[!] LLM error on dtmf: {exc}")
+                print(f"    DTMF received  sequence={msg.get('sequence')!r}")
 
             # ── playback events ───────────────────────────────────────────────
             elif command in ("textPlaybackStart", "textPlaybackStop", "textPlaybackCancel"):
