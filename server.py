@@ -118,13 +118,34 @@ def _to_lc_messages(history: list[dict]) -> list:
     return msgs
 
 
-async def invoke_llm(history: list[dict]) -> str:
-    """Return the full LLM reply as a single string."""
-    response = await LLM.ainvoke(_to_lc_messages(history))
+async def invoke_llm(history: list[dict], telemetry: dict | None = None) -> str:
+    """Return the full LLM reply as a single string; updates telemetry tokens."""
+    msgs = _to_lc_messages(history)
+    if telemetry:
+        # Self-telemetry: inject this call's live numbers as a fresh final system
+        # message so RELAY can narrate its own board on request. Kept out of
+        # `history` so nothing pollutes the conversation memory. The numbers are
+        # the PREVIOUS-turn state (what the board currently shows).
+        msgs.append(SystemMessage(content=(
+            "Live telemetry for THIS call (from the console the room is watching). "
+            "Facts you may quote if narrating your dashboard: "
+            f"caller turns so far: {telemetry.get('turns', 0)}; "
+            f"your last answer took {telemetry.get('last_lat', 0):.2f} s; "
+            f"your average answer time this call: {telemetry.get('avg_lat', 0):.2f} s; "
+            f"tokens spent this call incl. this answer: {telemetry.get('tokens', 0)}; "
+            f"barge-ins (caller interrupted your TTS): {telemetry.get('barge_ins', 0)}; "
+            f"seconds since call connected: {telemetry.get('uptime_s', 0):.0f}."
+        )))
+    response = await LLM.ainvoke(msgs)
     _u = getattr(response, "usage_metadata", None) \
         or (getattr(response, "response_metadata", None) or {}).get("token_usage")
     if _u:
         print(f"    [LLM usage] {_u}")
+        if telemetry:
+            _tot = (_u.get("total_tokens") if isinstance(_u, dict)
+                    else getattr(_u, "total_tokens", None))
+            if isinstance(_tot, int):
+                telemetry["tokens"] += _tot
     return response.content
 
 
@@ -151,6 +172,8 @@ async def handle_connection(websocket):
     try:
         async for raw in websocket:
             _log_ws("<<", raw)
+            if "telemetry" not in dir():
+                telemetry: dict = {}
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
@@ -163,6 +186,9 @@ async def handle_connection(websocket):
             if command == "connect":
                 session_info = msg
                 print(f"    connect  callId={msg.get('callId')}  serviceId={msg.get('serviceId')}")
+                telemetry = {"turns": 0, "tokens": 0, "barge_ins": 0,
+                             "last_lat": 0.0, "lat_sum": 0.0, "lat_n": 0,
+                             "started": time.perf_counter()}
                 await _send(websocket, json.dumps({"command": "answer"}))
                 if GREETING:
                     await _send(websocket, json.dumps({
@@ -180,12 +206,28 @@ async def handle_connection(websocket):
                     continue
                 print(f"    STT → {user_text!r}")
                 _t0 = time.perf_counter()
+                if "telemetry" not in locals():
+                    telemetry = {"turns": 0, "tokens": 0, "barge_ins": 0,
+                                 "last_lat": 0.0, "lat_sum": 0.0, "lat_n": 0,
+                                 "started": time.perf_counter()}
                 history.append({"role": "user", "content": user_text})
 
                 try:
-                    full_reply = await invoke_llm(history)
-                    _dt = f"{time.perf_counter() - _t0:.2f}s"
-                    print(f"    [({_dt}) LLM turn complete incl. network+model] LLM ← {full_reply[:80]!r}{'…' if len(full_reply) > 80 else ''}")
+                    full_reply = await invoke_llm(history,
+                        telemetry={
+                            "turns": telemetry["turns"],
+                            "last_lat": telemetry["last_lat"],
+                            "avg_lat": (telemetry["lat_sum"] / telemetry["lat_n"]) if telemetry["lat_n"] else 0.0,
+                            "tokens": telemetry["tokens"],
+                            "barge_ins": telemetry["barge_ins"],
+                            "uptime_s": time.perf_counter() - telemetry["started"],
+                        })
+                    _lat = time.perf_counter() - _t0
+                    telemetry["turns"] += 1
+                    telemetry["last_lat"] = _lat
+                    telemetry["lat_sum"] += _lat
+                    telemetry["lat_n"] += 1
+                    print(f"    [({_lat:.2f}s) LLM turn complete incl. network+model] LLM ← {full_reply[:80]!r}{'…' if len(full_reply) > 80 else ''}")
                     await _send(websocket, json.dumps({
                         "command": "text",
                         "text": full_reply,
@@ -203,9 +245,9 @@ async def handle_connection(websocket):
                         "isInterruptible": True,
                     }))
 
-            # ── interrupt (speech detected during TTS playback) ───────────────
             elif command == "interrupt":
                 print(f"    interrupt-detect  reason={msg.get('reason')}")
+                telemetry["barge_ins"] += 1
 
             # ── dtmf received ─────────────────────────────────────────────────
             elif command == "dtmf":
