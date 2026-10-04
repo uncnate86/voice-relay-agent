@@ -118,34 +118,26 @@ def _to_lc_messages(history: list[dict]) -> list:
     return msgs
 
 
-async def invoke_llm(history: list[dict], telemetry: dict | None = None) -> str:
-    """Return the full LLM reply as a single string; updates telemetry tokens."""
+async def invoke_llm(history: list[dict], explain_console: bool = False) -> str:
+    """Return the full LLM reply as a single string."""
     msgs = _to_lc_messages(history)
-    if telemetry:
-        # Self-telemetry: inject this call's live numbers as a fresh final system
-        # message so RELAY can narrate its own board on request. Kept out of
-        # `history` so nothing pollutes the conversation memory. The numbers are
-        # the PREVIOUS-turn state (what the board currently shows).
+    if explain_console:
+        # Awareness WITHOUT numbers: the board shows the live KPIs; RELAY refers
+        # to them as measurable and points at the screen — never cites values
+        # (a spoken number goes stale before TTS finishes it, and the board is
+        # the source of truth in the room).
         msgs.append(SystemMessage(content=(
-            "Live telemetry for THIS call (from the console the room is watching). "
-            "Facts you may quote if narrating your dashboard: "
-            f"caller turns so far: {telemetry.get('turns', 0)}; "
-            f"your last answer took {telemetry.get('last_lat', 0):.2f} s; "
-            f"your average answer time this call: {telemetry.get('avg_lat', 0):.2f} s; "
-            f"tokens spent this call incl. this answer: {telemetry.get('tokens', 0)}; "
-            f"barge-ins (caller interrupted your TTS): {telemetry.get('barge_ins', 0)}; "
-            f"seconds since call connected: {telemetry.get('uptime_s', 0):.0f}."
+            "The room can see this call's live console: caller turns, your answer "
+            "latency, tokens spent, barge-in count — all counting up in real time. "
+            "If narrating the dashboard: describe what each row color means and "
+            "say these ARE measurable live on the board, but never state specific "
+            "numeric values aloud."
         )))
     response = await LLM.ainvoke(msgs)
     _u = getattr(response, "usage_metadata", None) \
         or (getattr(response, "response_metadata", None) or {}).get("token_usage")
     if _u:
         print(f"    [LLM usage] {_u}")
-        if telemetry:
-            _tot = (_u.get("total_tokens") if isinstance(_u, dict)
-                    else getattr(_u, "total_tokens", None))
-            if isinstance(_tot, int):
-                telemetry["tokens"] += _tot
     return response.content
 
 
@@ -172,8 +164,6 @@ async def handle_connection(websocket):
     try:
         async for raw in websocket:
             _log_ws("<<", raw)
-            if "telemetry" not in dir():
-                telemetry: dict = {}
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
@@ -186,9 +176,6 @@ async def handle_connection(websocket):
             if command == "connect":
                 session_info = msg
                 print(f"    connect  callId={msg.get('callId')}  serviceId={msg.get('serviceId')}")
-                telemetry = {"turns": 0, "tokens": 0, "barge_ins": 0,
-                             "last_lat": 0.0, "lat_sum": 0.0, "lat_n": 0,
-                             "started": time.perf_counter()}
                 await _send(websocket, json.dumps({"command": "answer"}))
                 if GREETING:
                     await _send(websocket, json.dumps({
@@ -197,6 +184,7 @@ async def handle_connection(websocket):
                         "isLast": True,
                         "isInterruptible": True,
                     }))
+                    print(f"    [emma] {GREETING}")
                     history.append({"role": "assistant", "content": GREETING})
 
             # ── text/prompt (transcribed speech → LLM → TTS response) ─────────
@@ -206,28 +194,19 @@ async def handle_connection(websocket):
                     continue
                 print(f"    STT → {user_text!r}")
                 _t0 = time.perf_counter()
-                if "telemetry" not in locals():
-                    telemetry = {"turns": 0, "tokens": 0, "barge_ins": 0,
-                                 "last_lat": 0.0, "lat_sum": 0.0, "lat_n": 0,
-                                 "started": time.perf_counter()}
+                # console-narration trigger: RELAY explains its own board
+                _explain = any(p in user_text.lower() for p in (
+                    "dashboard", "what we're looking at", "what are we looking at",
+                    "your screen", "the screen", "telemetry", "nervous system"))
                 history.append({"role": "user", "content": user_text})
 
                 try:
-                    full_reply = await invoke_llm(history,
-                        telemetry={
-                            "turns": telemetry["turns"],
-                            "last_lat": telemetry["last_lat"],
-                            "avg_lat": (telemetry["lat_sum"] / telemetry["lat_n"]) if telemetry["lat_n"] else 0.0,
-                            "tokens": telemetry["tokens"],
-                            "barge_ins": telemetry["barge_ins"],
-                            "uptime_s": time.perf_counter() - telemetry["started"],
-                        })
+                    full_reply = await invoke_llm(history, explain_console=_explain)
                     _lat = time.perf_counter() - _t0
-                    telemetry["turns"] += 1
-                    telemetry["last_lat"] = _lat
-                    telemetry["lat_sum"] += _lat
-                    telemetry["lat_n"] += 1
-                    print(f"    [({_lat:.2f}s) LLM turn complete incl. network+model] LLM ← {full_reply[:80]!r}{'…' if len(full_reply) > 80 else ''}")
+                    # full text, single line, parser-friendly (no truncation):
+                    # [emma] = the words Sinch will speak (console uses these)
+                    print(f"    [emma] {full_reply}")
+                    print(f"    [({_lat:.2f}s) LLM turn complete incl. network+model]")
                     await _send(websocket, json.dumps({
                         "command": "text",
                         "text": full_reply,
@@ -238,16 +217,17 @@ async def handle_connection(websocket):
 
                 except Exception as exc:
                     print(f"[!] LLM error: {exc}")
+                    _fb = "Sorry, I hit a technical snag. Could you say that again?"
                     await _send(websocket, json.dumps({
                         "command": "text",
-                        "text": "Sorry, I hit a technical snag. Could you say that again?",
+                        "text": _fb,
                         "isLast": True,
                         "isInterruptible": True,
                     }))
+                    print(f"    [emma] {_fb}")
 
             elif command == "interrupt":
                 print(f"    interrupt-detect  reason={msg.get('reason')}")
-                telemetry["barge_ins"] += 1
 
             # ── dtmf received ─────────────────────────────────────────────────
             elif command == "dtmf":

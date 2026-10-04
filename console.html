@@ -120,6 +120,7 @@
   const $=id=>document.getElementById(id);
   const conn=$('conn'),tl=$('timeline');
   const stats={turns:0,latencies:[],tokens:0,int:0};
+  let lastBargeAt=0;
   function setConn(state,label){
     const cls={live:'live',connecting:'connecting',reconnecting:'reconnecting',offline:'offline'}[state]||'offline';
     const txt={'live':'Live','connecting':'Connecting…','reconnecting':'Reconnecting…','offline':'Offline — bridge not found'}[state];
@@ -174,7 +175,8 @@
     const empty=$('empty'); if(empty) empty.remove();
     const cls={STT:'STT',LLM:'LLM',TTS:'TTS',CONNECT:'CONNECT',EVENT:'EVENT',BARGE:'BARGE',SYS:'SYS'}[d.kind]||'EVENT';
     const kind=/barge|interrupt/i.test(d.text||'')?'BARGE':cls;
-    let txt=esc(d.text);
+    if(kind==='BARGE'){ if(Date.now()-lastBargeAt>800){stats.int++;$('s-int').textContent=stats.int; lastBargeAt=Date.now();} }
+    let txt=esc(d.text||'');
     if(d.kind==='LLM'){
       if(d.lat) txt+='<span class="badge">'+esc(d.lat)+'</span>';
       if(d.tok) txt+='<span class="badge">'+esc(d.tok)+' tok</span>';

@@ -3,8 +3,15 @@
 
 Run on the demo Mac:  ./serve_consoles.py
 Then open console.html (double-click, or http://127.0.0.1:8877/ from any device
-that can reach this Mac). Parse rules: server.py's enriched log lines → SSE.
+that can reach this Mac). Parse rules: server.py's marker lines → SSE.
+
+Markers (from server.py):
+    [emma] <full text>          → words Sinch will speak → TTS row (full text, decoded)
+    STT → '<transcript>'        → caller's words → STT row
+    [(N.NNs) LLM turn complete] → close the pending LLM row (latency + tokens attach)
+    [LLM usage] {…}             → tokens; stashed for the next turn-complete row
 """
+import ast
 import json
 import os
 import queue
@@ -18,56 +25,68 @@ PORT = int(os.environ.get("CONSOLE_PORT", "8877"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 CLIENTS: "list[queue.Queue]" = []
-STATE = {"llm_start": 0.0, "usage": None}
+STATE = {"lat_open": None, "usage": None}
 LAST_ROWS: list = []
 
 
+def _dec(s: str) -> str:
+    """Decode wire escapes so the screen says what Emma says (uXXXX, n, quotes)."""
+    try:
+        if "\\u" in s or "\\n" in s:
+            s = s.encode().decode("unicode_escape")
+    except Exception:
+        pass
+    return s.replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")
+
+
 def parse(line: str):
-    ts_m = re.match(r"\s*\[(\d{2}:\d{2}:\d{2}\.\d{3})\]", line)
-    ts = ts_m.group(1) if ts_m else time.strftime("%H:%M:%S")
-    if 'command":"connect' in line or "Connected:" in line:
-        return {"ts": ts, "kind": "CONNECT", "text": "new relay session — call connecting"}
-    m = re.search(r"STT →\s*(.+)", line)
+    line_r = line.rstrip("\n")
+    ts = time.strftime("%H:%M:%S")
+
+    m = re.search(r"\[emma\]\s*(.+)$", line_r)
     if m:
-        STATE["llm_start"] = time.perf_counter()
-        return {"ts": ts, "kind": "STT", "text": m.group(1).strip().strip("'\"")[:300]}
-    m = re.search(r"\[\((\d+\.\d+)s\) LLM turn complete[^\]]*\]\s*LLM ←\s*(.+)", line)
+        txt = _dec(m.group(1).strip())
+        return {"ts": ts, "kind": "TTS", "text": ("Emma speaks: " + txt)[:1500]}
+
+    m = re.search(r"STT →\s*'(.*)'\s*$", line_r) or re.search(r"STT →\s*(.+)$", line_r)
     if m:
-        u = STATE.pop("usage", None)
-        tok = u.get("output_tokens") if isinstance(u, dict) else None
-        txt = m.group(2).strip().rstrip("…").strip()
-        if txt.startswith('"'):
-            txt = txt[1:]
-        if txt.endswith('"'):
-            txt = txt[:-1]
-        txt = txt.replace("\\'", "'").replace('\\"', '"')
-        return {"ts": ts, "kind": "LLM", "text": txt[:300],
-                "lat": m.group(1) + "s", "latS": float(m.group(1)),
-                "tok": (str(tok) if tok else None), "tokN": (tok if isinstance(tok, int) else None)}
-    m = re.search(r"\[LLM usage\]\s*(\{.*\})", line)
+        _stt = _dec(m.group(1)).replace("\\n", " ").strip().strip("'\"")
+        STATE["lat_open"] = time.perf_counter()   # open the pending latency window
+        return {"ts": ts, "kind": "STT", "text": _stt[:1500]}
+
+    m = re.search(r"\[LLM usage\]\s*(\{.*\})", line_r)
     if m:
         try:
-            import ast
             STATE["usage"] = ast.literal_eval(m.group(1))
         except Exception:
             pass
         return None
-    if "WS >>" in line and '"command": "text"' in line:
-        m = re.search(r'"text":\s*"(.+?)(?:", |\}$)', line)
-        if m:
-            return {"ts": ts, "kind": "TTS", "text": ("Emma speaks: " + m.group(1).rstrip("\\"))[:300]}
-    if '"command": "answer"' in line:
+
+    m = re.search(r"\[\((\d+\.\d+)s\) LLM turn complete", line_r)
+    if m:
+        lat = m.group(1)
+        u = STATE.pop("usage", None)
+        tok = u.get("output_tokens") if isinstance(u, dict) else None
+        return {"ts": ts, "kind": "LLM", "text": "model answered → spoken below",
+                "lat": lat + "s", "latS": float(lat),
+                "tok": (str(tok) if tok else None), "tokN": (tok if isinstance(tok, int) else None)}
+
+    if "Connected:" in line_r:
+        return {"ts": ts, "kind": "CONNECT", "text": "new relay session — call connecting"}
+    if '"command": "answer"' in line_r:
         return {"ts": ts, "kind": "CONNECT", "text": "relay answered the call"}
-    if "textPlaybackStart" in line:
-        return {"ts": ts, "kind": "TTS", "text": "TTS playback started"}
-    if "textPlaybackStop" in line:
-        return {"ts": ts, "kind": "EVENT", "text": "TTS playback finished"}
-    if "interrupt" in line:
-        return {"ts": ts, "kind": "EVENT", "text": "⚡ barge-in — caller interrupted TTS"}
-    if "dtmf" in line:
+    if "interrupt-detect" in line_r:
+        return {"ts": ts, "kind": "BARGE", "text": "⚡ barge-in — caller interrupted TTS"}
+    if "textPlaybackStart" in line_r:
+        return None  # the [emma] row already shows the words; playback ticks are noise
+    if "textPlaybackStop" in line_r:
+        return {"ts": ts, "kind": "EVENT", "text": "Emma finished speaking"}
+    if "dtmf" in line_r:
         return {"ts": ts, "kind": "EVENT", "text": "keypad tone received"}
-    if "Session ended" in line or "Connection closed" in line:
+    if "Session ended" in line_r:
         return {"ts": ts, "kind": "SYS", "text": "call session ended"}
+    if "Connection closed" in line_r:
+        return None  # paired with Session ended — one row, not two
     return None
 
 
@@ -85,7 +104,7 @@ def broadcast(obj: dict):
 
 
 class H(BaseHTTPRequestHandler):
-    def log_message(self, fmt, *args):  # silence request logging
+    def log_message(self, format, *args):  # silence request logging
         pass
 
     def do_GET(self):
