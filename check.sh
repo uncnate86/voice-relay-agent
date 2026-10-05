@@ -25,10 +25,10 @@ fi
 
 RELAY_LOG=logs/voice-relay.log
 CONSOLE_LOG=logs/voice-relay-console.log
-if [ -s "$RELAY_LOG" ] && grep -q '\[emma\]' "$RELAY_LOG"; then
-    ok "relay log present with full TTS text"
+if [ -s "$RELAY_LOG" ] && grep -q '\[caller\]' "$RELAY_LOG" && grep -q '\[emma\]' "$RELAY_LOG"; then
+    ok "relay log present with full caller/STT + Emma/TTS markers";
 else
-    bad "relay log missing/empty — check the LaunchAgent StandardOutPath and logs/ folder"
+    bad "relay log missing full-text [caller]/[emma] markers — check LaunchAgent output path and logs/ folder";
 fi
 if [ -s "$CONSOLE_LOG" ]; then
     ok "console bridge log present"

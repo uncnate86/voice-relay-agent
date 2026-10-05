@@ -43,16 +43,27 @@ def parse(line: str):
     line_r = line.rstrip("\n")
     ts = time.strftime("%H:%M:%S")
 
-    m = re.search(r"\[emma\]\s*(.+)$", line_r)
+    m = re.search(r"\[emma\]\s*(.*)$", line_r)
     if m:
-        txt = _dec(m.group(1).strip())
-        return {"ts": ts, "kind": "TTS", "text": ("Emma speaks: " + txt)[:1500]}
+        raw=m.group(1).strip()
+        try: txt=json.loads(raw)  # new format: one JSON-escaped, untruncated physical line
+        except Exception: txt=_dec(raw.strip("'\""))  # legacy marker compatibility
+        return {"ts": ts, "kind": "TTS", "text": "Emma speaks: " + txt}
 
+    m = re.search(r"\[caller\]\s*(.*)$", line_r)
+    if m:
+        raw=m.group(1).strip()
+        try: stt=json.loads(raw)
+        except Exception: stt=_dec(raw.strip("'\""))
+        STATE["lat_open"] = time.perf_counter()
+        return {"ts": ts, "kind": "STT", "text": stt}
+
+    # Legacy relay log lines still in the file before a restart.
     m = re.search(r"STT →\s*'(.*)'\s*$", line_r) or re.search(r"STT →\s*(.+)$", line_r)
     if m:
-        _stt = _dec(m.group(1)).replace("\\n", " ").strip().strip("'\"")
-        STATE["lat_open"] = time.perf_counter()   # open the pending latency window
-        return {"ts": ts, "kind": "STT", "text": _stt[:1500]}
+        _stt = _dec(m.group(1)).strip().strip("'\"")
+        STATE["lat_open"] = time.perf_counter()
+        return {"ts": ts, "kind": "STT", "text": _stt}
 
     m = re.search(r"\[LLM usage\]\s*(\{.*\})", line_r)
     if m:

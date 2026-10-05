@@ -184,7 +184,7 @@ async def handle_connection(websocket):
                         "isLast": True,
                         "isInterruptible": True,
                     }))
-                    print(f"    [emma] {GREETING}")
+                    print(f"    [emma] {json.dumps(GREETING, ensure_ascii=False)}")
                     history.append({"role": "assistant", "content": GREETING})
 
             # ── text/prompt (transcribed speech → LLM → TTS response) ─────────
@@ -192,7 +192,7 @@ async def handle_connection(websocket):
                 user_text = msg.get("text", "").strip()
                 if not user_text:
                     continue
-                print(f"    STT → {user_text!r}")
+                print(f"    [caller] {json.dumps(user_text, ensure_ascii=False)}")
                 _t0 = time.perf_counter()
                 # console-narration trigger: RELAY explains its own board
                 _explain = any(p in user_text.lower() for p in (
@@ -205,7 +205,7 @@ async def handle_connection(websocket):
                     _lat = time.perf_counter() - _t0
                     # full text, single line, parser-friendly (no truncation):
                     # [emma] = the words Sinch will speak (console uses these)
-                    print(f"    [emma] {full_reply}")
+                    print(f"    [emma] {json.dumps(full_reply, ensure_ascii=False)}")
                     print(f"    [({_lat:.2f}s) LLM turn complete incl. network+model]")
                     await _send(websocket, json.dumps({
                         "command": "text",
@@ -224,7 +224,7 @@ async def handle_connection(websocket):
                         "isLast": True,
                         "isInterruptible": True,
                     }))
-                    print(f"    [emma] {_fb}")
+                    print(f"    [emma] {json.dumps(_fb, ensure_ascii=False)}")
 
             elif command == "interrupt":
                 print(f"    interrupt-detect  reason={msg.get('reason')}")
