@@ -20,7 +20,7 @@ import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-LOG = os.environ.get("RELAY_LOG", os.path.expanduser("logs/voice-relay.log"))
+LOG = os.environ.get("RELAY_LOG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "voice-relay.log"))
 PORT = int(os.environ.get("CONSOLE_PORT", "8877"))
 HERE = os.path.dirname(os.path.abspath(__file__))
 

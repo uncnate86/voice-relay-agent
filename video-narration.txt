@@ -1,0 +1,13 @@
+A phone call is audio on both ends: someone speaks, and someone answers. But Voice Relay keeps the AI away from the audio.
+
+First, Sinch listens. Its speech recognition turns the caller’s voice into text. That text travels over a secure WebSocket to the application.
+
+The application doesn’t decode waveforms or stream sound. It sends a text conversation to the language model, then receives a text reply.
+
+Sinch takes that reply and speaks it aloud with text-to-speech. Here, that voice is Emma. Speech in, text across the relay, speech back out.
+
+Now the caller interrupts. Sinch stops the current playback and signals the application. The next turn begins with the caller’s new words. That’s barge-in: natural turn-taking, handled at the voice layer.
+
+This is the simplicity of Voice Relay. Sinch manages listening, speaking, and interruptions. The application focuses on the intelligence and the conversation. Teams that need to own the audio pipeline can use Streams instead.
+
+One call. Two directions. And between the caller and the AI: plain text.

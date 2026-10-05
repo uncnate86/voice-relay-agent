@@ -1,0 +1,1 @@
+Logs stay local and are ignored by git. LaunchAgents write here so OS log cleanup won't remove the relay transcript.

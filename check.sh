@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Voice Relay day-of health check — run from 4.1-voice-relay/:   ./check.sh
+# Voice Relay day-of health check — run from repo root:   ./check.sh
 cd "$(dirname "$0")"
 PASS=0; FAIL=0
 ok()  { echo "  ✓ $1"; PASS=$((PASS+1)); }
@@ -23,11 +23,23 @@ else
     bad "smoke FAILED — see $SMOKE_ERR"
 fi
 
-echo "== $PASS pass, $FAIL fail =="
-if [ "$FAIL" -eq 0 ]; then echo "READY FOR THE CALL"; else echo "FIX THE ✗ ABOVE BEFORE THE DEMO"; fi
-# console bridge gate (optional — the live-call dashboard)
+RELAY_LOG=logs/voice-relay.log
+CONSOLE_LOG=logs/voice-relay-console.log
+if [ -s "$RELAY_LOG" ] && grep -q '\[emma\]' "$RELAY_LOG"; then
+    ok "relay log present with full TTS text"
+else
+    bad "relay log missing/empty — check the LaunchAgent StandardOutPath and logs/ folder"
+fi
+if [ -s "$CONSOLE_LOG" ]; then
+    ok "console bridge log present"
+else
+    bad "console bridge log missing/empty — check the console LaunchAgent StandardOutPath"
+fi
 if curl -s -o /dev/null -m 3 http://127.0.0.1:8877/; then
     ok "console bridge serving (https://YOUR-TUNNEL-ADDRESS/console)"
 else
-    bad "console DOWN — install its agent: cp launchd/com.example.voice-relay-console.plist.example ~/Library/LaunchAgents/com.example.voice-relay-console.plist && launchctl bootstrap gui/\$(id -u) ~/Library/LaunchAgents/com.example.voice-relay-console.plist"
+    bad "console DOWN — launchctl kickstart -k gui/$(id -u)/com.example.voice-relay-console"
 fi
+
+echo "== $PASS pass, $FAIL fail =="
+if [ "$FAIL" -eq 0 ]; then echo "READY FOR THE CALL"; else echo "FIX THE ✗ ABOVE BEFORE THE DEMO"; fi
