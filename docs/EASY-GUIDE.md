@@ -519,6 +519,40 @@ Its last three checks — the `[caller]`/`[emma]` log markers and the live conso
 only pass if you set up the optional console / always-on setup described in
 `README.md`; with a plain Terminal window the first 3 ✓ are the ones that matter.)
 
+## Optional: using an AI coding assistant? Add the Sinch Skills
+
+If you use an AI coding assistant — Claude Code, Codex, Cursor, Gemini CLI, GitHub
+Copilot, Windsurf — Sinch publishes free "skills" it can read: short instruction files
+that teach your assistant the Sinch APIs (authentication, Voice API v2, Voice Relay,
+Numbers API, SDKs) so it uses the current API instead of guessing. Optional — nothing
+above needs them.
+
+You need Node.js (with `npm`) for the installer. In the project folder:
+
+```bash
+npx skills add sinch/skills
+```
+
+That installs Sinch's skills into the project for your tool to pick up (`npx skills
+list` shows them). To install only the ones this project uses:
+
+```bash
+npx skills add sinch/skills --skill sinch-voice-api-v2 sinch-numbers-api sinch-authentication sinch-sdks
+```
+
+Then ask your assistant in plain English — for example, "using the Sinch Voice API v2
+skill, update my service's call behaviour to a STATIC Voice Relay pointing at
+`wss://…`". It reads the skill and works against Sinch's real endpoints.
+
+**What they help with — and what they don't.** They help on the API/code side: voice
+services and call behaviour, Numbers API calls, auth and SDK setup, and any changes
+you make to `server.py` later. They do **not** help with the dashboard-only steps in
+this guide — sign-up (Part 1), the first-run "Which product…?" screen, activating the
+test number, pointing the number at **My first service**, or pasting the call script
+(Part 7). Those are still click-and-paste, as written above. The installer may show a
+security notice about the skills (it flags how the instructions mention keys and
+caller speech) — read it, and skip this optional section if you'd rather not add them.
+
 ## When the free trial ends
 
 The two-week test number and trial credits are finite. To keep a real line running:
