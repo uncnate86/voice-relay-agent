@@ -60,6 +60,10 @@ Sinch. Your computer only shuffles text between Sinch and the AI.
    Hello — fastest), or click **Continue with password** and pick a password. The
    password needs at least **12 characters** and the strength meter has to say
    **excellent**. Either way, follow the prompt.
+
+   ![Sinch sign-up email screen](screenshots/01-signup-email.png)
+   ![Create a passkey or continue with password](screenshots/02-signup-passkey.png)
+   ![Choose a password](screenshots/03-signup-password.png)
 3. Sinch emails you a **6-digit code** — type it in.
 4. Enter your **mobile number**, then the **code Sinch texts you**. Your number is
    now "verified" — handy, because the trial lets you call **verified numbers** only,
@@ -83,6 +87,9 @@ box and click **Accept & Continue**.
 
 A default voice "service" called **My first service** is created for you
 automatically — that's the container your number and its call script belong to.
+
+![Programmable Voice → Services](screenshots/05-services-list.png)
+![The My first service page](screenshots/06-service-page.png)
 
 ## 3. Activate your free test number
 
@@ -127,6 +134,10 @@ you, and they're how every Sinch API call is authenticated.
    `My first project`). You can also see it in **Voice → Getting Started → Auth
    details**, next to the Service ID.
 
+   ![Access Keys page](screenshots/07-access-keys.png)
+   ![Create Access Key dialog](screenshots/08-create-access-key.png)
+   ![Voice → Getting Started → Auth details](screenshots/04-auth-details.png)
+
 Keep all three together in a safe note for now — you'll paste them into a file called
 `.env.sinch` in Part 8. The names map like this:
 
@@ -153,8 +164,13 @@ Keep all three together in a safe note for now — you'll paste them into a file
    On your first visit a cookie banner and a **"Before You Use AI Models"** notice may
    appear — click **Reject Optional** (or **Accept All**), then **Acknowledge &
    Continue**.
+
+   ![Sign In to Get Started with NVIDIA AI](screenshots/11-nvidia-sign-in.png)
+   ![NVIDIA Create Your Account](screenshots/12-nvidia-create-account.png)
 2. Open the **Models** page. In the **Filters** panel on the left, switch on **Free
    Endpoint**, then click **Apply**. Those are the models included in the free tier.
+
+   ![Models page with the Free Endpoint filter applied](screenshots/09-models-free-endpoint.png)
 3. Pick a chat model and click it. **Use `nvidia/nemotron-3.5-bolt-e4b`** — that is
    the model this guide was tested with: it answers straight away (~0.5 seconds) with
    no hidden "thinking" step. Avoid `nvidia/nemotron-3.5-lightning-30b-a3b` for a
@@ -170,6 +186,8 @@ Keep all three together in a safe note for now — you'll paste them into a file
    On `https://build.nvidia.com/nvidia/nemotron-3.5-bolt-e4b`, the Model ID is
    `nvidia/nemotron-3.5-bolt-e4b`. Model names change over time — always copy the ID
    from the page's address today.
+
+   ![The model page with its code sample and Generate API Key](screenshots/10-model-page.png)
 
 Two things to know about the free tier:
 
@@ -193,6 +211,8 @@ don't need to understand networking — just do these three steps.
 1. Go to <https://ngrok.com> and **Sign up** (free). One-click **Sign up with GitHub**
    or **Sign up with Google** works, or fill in Name, Email and Password, tick the
    terms box, then click **Sign up**.
+
+   ![ngrok sign-up page](screenshots/13-ngrok-signup.png)
 2. Get the program from <https://ngrok.com/download> — choose your computer:
    - **Mac — Download tab:** download the macOS file, double-click it to unzip, and
      drag the `ngrok` file into your home folder (the folder named after you, next to
@@ -202,6 +222,8 @@ don't need to understand networking — just do these three steps.
      `brew install ngrok` command it shows — then plain `ngrok` works.
    - **Windows:** download, unzip, and put `ngrok.exe` in your project folder. Use
      `ngrok.exe` wherever this guide says `ngrok`.
+
+   ![ngrok download page for macOS](screenshots/14-ngrok-download-mac.png)
 3. Your ngrok dashboard shows a one-line command like
    `ngrok config add-authtoken 2abc...`. Copy it, paste it into Terminal (Part 4 shows
    how to open Terminal), adding the right prefix — on Mac with the home-folder
@@ -380,6 +402,8 @@ checks the AI answers. If it ends with **`SMOKE OK — full round-trip works`**,
 server and NVIDIA key both work. If not, jump to **If something goes wrong** below
 and fix it now — before the phone enters the picture.
 
+![The smoke test result in Terminal](screenshots/16-smoke-test-terminal.png)
+
 ---
 
 # Part 7 — open the tunnel and connect Sinch
@@ -414,6 +438,8 @@ wss://abc123.ngrok-free.app
 2. Open the **Configure call behaviour** tab. **Predefined call behaviour** (the one
    that says "Selected") is what you want — scroll down to the **SVAML script
    (JSON)** editor.
+
+   ![The Configure call behaviour tab with the SVAML script editor](screenshots/15-call-behaviour-editor.png)
 3. Click into the editor, select everything, delete it and paste this **exactly**,
    replacing `wss://abc123.ngrok-free.app` with your address:
 
