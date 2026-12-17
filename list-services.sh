@@ -6,9 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")"               # script sits at repo root; credentials in .env.sinch
 ENV_FILE=.env.sinch
 [ -f "$ENV_FILE" ] && { set -a; source "$ENV_FILE"; set +a; }
-: "${PROJECT_ID:?Set PROJECT_ID in .env first}"
-: "${KEY_ID:?Set KEY_ID in .env first}"
-: "${KEY_SECRET:?Set KEY_SECRET in .env first}"
+: "${PROJECT_ID:?Set PROJECT_ID in .env.sinch first}"
+: "${KEY_ID:?Set KEY_ID in .env.sinch first}"
+: "${KEY_SECRET:?Set KEY_SECRET in .env.sinch first}"
 
 RESP="$(mktemp)"
 curl -sS -u "$KEY_ID:$KEY_SECRET" \
@@ -49,5 +49,5 @@ else:
     env_txt = env_txt.rstrip("\n") + "\n" + line + "\n"
 open(env_path, "w").write(env_txt)
 print(f"\nSERVICE_ID written to {env_path}: {service_id}")
-print("Now run:  ./4.1-voice-relay/apply-relay.sh")
+print("Now run:  ./apply-relay.sh")
 PY

@@ -93,7 +93,7 @@ def _build_llm():
         from langchain_openai import ChatOpenAI
         base = os.getenv("LLM_BASE_URL", "").rstrip("/")
         if not API_KEY and not base.startswith("http://"):
-            raise ValueError("PROVIDER=openai-compatible needs API_KEY (and LLM_BASE_URL unless local).")
+            raise ValueError("PROVIDER=openai-compatible needs API_KEY (and LLM_BASE_URL unless local). Put your key in .env — see docs/EASY-GUIDE.md.")
         return ChatOpenAI(
             model=MODEL,
             api_key=API_KEY or "not-needed",

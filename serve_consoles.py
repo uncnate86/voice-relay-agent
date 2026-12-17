@@ -22,6 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 LOG = os.environ.get("RELAY_LOG", os.path.join(os.path.dirname(os.path.abspath(__file__)), "logs", "voice-relay.log"))
 PORT = int(os.environ.get("CONSOLE_PORT", "8877"))
+HOST = os.environ.get("CONSOLE_HOST", "127.0.0.1")  # localhost only by default; no auth
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 CLIENTS: "list[queue.Queue]" = []
@@ -182,5 +183,5 @@ def tail():
 
 if __name__ == "__main__":
     threading.Thread(target=tail, daemon=True).start()
-    print(f"[*] Console bridge on http://127.0.0.1:{PORT}  (serving console.html, tailing {LOG})")
-    ThreadingHTTPServer(("0.0.0.0", PORT), H).serve_forever()
+    print(f"[*] Console bridge on http://{HOST}:{PORT}  (serving console.html, tailing {LOG})")
+    ThreadingHTTPServer((HOST, PORT), H).serve_forever()

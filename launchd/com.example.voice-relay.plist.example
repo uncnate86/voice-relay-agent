@@ -6,11 +6,11 @@
     <string>com.example.voice-relay</string>
     <key>ProgramArguments</key>
     <array>
-        <string>/Users/YOUR-USERNAME/Documents/GitHub/sinch-voice-tutorials/4.1-voice-relay/.venv/bin/python</string>
+        <string>/Users/YOUR-USERNAME/voice-relay-agent/.venv/bin/python</string>
         <string>server.py</string>
     </array>
     <key>WorkingDirectory</key>
-    <string>/Users/YOUR-USERNAME/Documents/GitHub/sinch-voice-tutorials/4.1-voice-relay</string>
+    <string>/Users/YOUR-USERNAME/voice-relay-agent</string>
     <key>RunAtLoad</key>
     <true/>
     <key>KeepAlive</key>
@@ -25,8 +25,8 @@
         <string>1</string>
     </dict>
     <key>StandardOutPath</key>
-    <string>/Users/YOUR-USERNAME/Documents/GitHub/voice-relay-agent/logs/voice-relay.log</string>
+    <string>/Users/YOUR-USERNAME/voice-relay-agent/logs/voice-relay.log</string>
     <key>StandardErrorPath</key>
-    <string>/Users/YOUR-USERNAME/Documents/GitHub/voice-relay-agent/logs/voice-relay.log</string>
+    <string>/Users/YOUR-USERNAME/voice-relay-agent/logs/voice-relay.log</string>
 </dict>
 </plist>
