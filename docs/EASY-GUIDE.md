@@ -100,8 +100,12 @@ Your free test number is waiting for you:
 2. In the **Activate your free test number** box, click **Activate**. The next screen
    shows the number you'll get, **0 USD/month**, the features (SMS + voice) and the
    terms — click **Get free test number**.
+
+   ![The free test number offer](screenshots/20-activate-test-number.png)
 3. You now have a real US phone number you can call (its page opens, showing the
    number). You can't buy extra numbers during the trial — the test number is the one.
+
+   ![Numbers → Your numbers](screenshots/17-numbers-list.png)
 
 **Point the number at your voice service (one-time, 30 seconds):**
 
@@ -111,6 +115,9 @@ Your free test number is waiting for you:
    service from step 2 — then click **Save**.
 4. The row now shows **Next App ID: My first service** and **Provisioning: Pending**.
    That's normal — it finishes in the background while you do the next sections.
+
+   ![The number's Voice tab — Voice Configuration and App ID](screenshots/18-number-voice-tab.png)
+   ![Pick My first service (Programmable Voice) in the App ID dropdown](screenshots/19-number-app-id-dropdown.png)
 
 > **Trial limits, so there are no surprises:** one call at a time; each call is capped
 > at a few minutes; the test number receives calls for your first two weeks; outbound
