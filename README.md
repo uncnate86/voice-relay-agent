@@ -85,7 +85,7 @@ propagate a change. Then call your number.
 PROVIDER=openai-compatible
 LLM_BASE_URL=https://integrate.api.nvidia.com/v1
 API_KEY=nvapi-...                       # free key from https://build.nvidia.com
-MODEL=nvidia/nemotron-3.5-lightning-30b-a3b   # use a model with a Free Endpoint; copy its ID exactly
+MODEL=nvidia/nemotron-3.5-bolt-e4b   # use a model with a Free Endpoint; copy its ID exactly
 ```
 
 Any OpenAI-compatible endpoint works (NVIDIA NIM, Grok `https://api.x.ai/v1`, Together,

@@ -142,25 +142,34 @@ Keep all three together in a safe note for now — you'll paste them into a file
 
 # Part 2 — NVIDIA: your free AI key
 
-1. Go to <https://build.nvidia.com> and sign in (or create a free account). This also
-   makes you a member of the free NVIDIA Developer Program. On your first visit a
-   cookie banner and a **"Before You Use AI Models"** notice may appear — click
-   **Reject Optional** (or **Accept All**), then **Acknowledge & Continue**.
+1. Go to <https://build.nvidia.com> and click **Login** (top right). In the **"Sign
+   In to Get Started with NVIDIA AI"** box type your email → **Next**.
+   - **New to NVIDIA?** It opens NVIDIA's **Create Your Account** page: choose a
+     password (twice), click **Create Account**, and finish any verification prompt
+     it shows. This also enrols you in the free NVIDIA Developer Program.
+   - **Already have an account?** Enter your password — or use **More Signup
+     Options** (Google / Apple / Microsoft / Discord / Facebook) to sign in with one
+     of those instead.
+   On your first visit a cookie banner and a **"Before You Use AI Models"** notice may
+   appear — click **Reject Optional** (or **Accept All**), then **Acknowledge &
+   Continue**.
 2. Open the **Models** page. In the **Filters** panel on the left, switch on **Free
    Endpoint**, then click **Apply**. Those are the models included in the free tier.
-3. Pick a chat model and click it. Many of the free models are "reasoning" models that
-   think before answering, which can make a phone bot slow. The example used throughout
-   this guide is `nvidia/nemotron-3.5-lightning-30b-a3b`; if its replies feel slow,
-   come back and try another Free Endpoint model.
-4. Click **Generate API Key** (a button at the top right of the model page's code
-   sample; some pages label it **Get API Key**). If you're not signed in, a **"Sign In
-   to Get Started with NVIDIA AI"** box asks for your email — enter it, click **Next**,
-   and follow the sign-in step that arrives in your inbox. Copy the key (it starts
-   with `nvapi-`) and store it like a password — anyone who has it can use your quota.
+3. Pick a chat model and click it. **Use `nvidia/nemotron-3.5-bolt-e4b`** — that is
+   the model this guide was tested with: it answers straight away (~0.5 seconds) with
+   no hidden "thinking" step. Avoid `nvidia/nemotron-3.5-lightning-30b-a3b` for a
+   phone bot: it is a reasoning model and, by default, spends its whole reply on
+   hidden reasoning and returns nothing to say out loud (unless thinking is switched
+   off with `chat_template_kwargs.enable_thinking=false`).
+4. On the model page, click **Generate API Key** (to the right of the code sample; the
+   same button is in the **Help Center → Getting Started** panel). Once you are
+   signed in the code sample itself shows your key as `api_key = "nvapi-..."` — copy
+   it (it starts with `nvapi-`) and store it like a password: anyone who has it can
+   use your quota.
 5. Note the model's **Model ID**: it is the last two parts of the page's web address.
-   On `https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b`, the Model ID
-   is `nvidia/nemotron-3.5-lightning-30b-a3b`. Model names change over time — always
-   copy the ID from the page's address today.
+   On `https://build.nvidia.com/nvidia/nemotron-3.5-bolt-e4b`, the Model ID is
+   `nvidia/nemotron-3.5-bolt-e4b`. Model names change over time — always copy the ID
+   from the page's address today.
 
 Two things to know about the free tier:
 
@@ -305,7 +314,7 @@ python -m venv .venv
 
    - `API_KEY`: the NVIDIA key from Part 2 (starts with `nvapi-`).
    - `MODEL`: the exact Model ID from Part 2 (for example
-     `nvidia/nemotron-3.5-lightning-30b-a3b`).
+     `nvidia/nemotron-3.5-bolt-e4b`).
    - `GREETING`: the first sentence the caller hears. Keep it short — one sentence.
 
    There is a short video in the project (`voice-relay-explainer.mp4`) if you want to
