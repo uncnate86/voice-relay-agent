@@ -15,7 +15,7 @@ curl -sS -u "$KEY_ID:$KEY_SECRET" \
   "https://voice.api.sinch.com/v2/projects/$PROJECT_ID/services" -o "$RESP"
 
 python3 - "$ENV_FILE" "$RESP" <<'PY'
-import json, re, sys
+import json, os, re, sys
 
 env_path, resp_path = sys.argv[1], sys.argv[2]
 raw = open(resp_path).read()
@@ -37,7 +37,13 @@ print("\nYour Sinch voice services:")
 for i, s in enumerate(svcs, 1):
     print(f"  [{i}] {sid(s)}  {name(s)}")
 
-choice = input("\nWhich service answers your calls for the bot? [1]: ").strip() or "1"
+sys.stdout.flush()
+try:
+    with open("/dev/tty", "w") as prompt, open("/dev/tty") as tty:
+        print("\nWhich service answers your calls for the bot? [1]: ", end="", file=prompt, flush=True)
+        choice = tty.readline().strip() or "1"
+except OSError:
+    choice = os.getenv("SERVICE_CHOICE", "").strip() or "1"
 svc = svcs[int(choice) - 1]
 service_id = sid(svc)
 

@@ -190,7 +190,9 @@ Two things to know about the free tier:
 The tunnel is a small program that lets Sinch reach the server on your computer. You
 don't need to understand networking — just do these three steps.
 
-1. Go to <https://ngrok.com> and **Sign up** (free).
+1. Go to <https://ngrok.com> and **Sign up** (free). One-click **Sign up with GitHub**
+   or **Sign up with Google** works, or fill in Name, Email and Password, tick the
+   terms box, then click **Sign up**.
 2. Get the program from <https://ngrok.com/download> — choose your computer:
    - **Mac — Download tab:** download the macOS file, double-click it to unzip, and
      drag the `ngrok` file into your home folder (the folder named after you, next to
@@ -207,7 +209,7 @@ don't need to understand networking — just do these three steps.
    `ngrok.exe config add-authtoken 2abc...`; with Homebrew, plain `ngrok`. Press Enter.
    You only ever do this once.
 
-**Don't start ngrok yet** — you'll do that in Part 6, together with the server.
+**Don't start ngrok yet** — you'll do that in Part 7, after the server is running.
 
 > **One honest quirk:** the free ngrok address **changes every time you restart it**.
 > You'll paste the new address into Sinch each time it changes. If you keep the
@@ -508,11 +510,14 @@ from the project folder:
 ```bash
 ./list-services.sh     # lists your Sinch voice services; pick yours (press Enter) → saves SERVICE_ID
 ./apply-relay.sh       # pushes the same call script to that service
-./check.sh             # health check: server, tunnel, AI, logs → expect "READY FOR THE CALL"
+./check.sh             # health check: server, tunnel, model → look for 3 ✓ (server / provider / smoke)
 ```
 
 (These are Mac/Linux shell scripts — on Windows use the dashboard paste in Part 7
-instead. `check.sh` needs `RELAY_WSS_URL` in `.env.sinch` to test through the tunnel.)
+instead. `check.sh` needs `RELAY_WSS_URL` in `.env.sinch` to test through the tunnel.
+Its last three checks — the `[caller]`/`[emma]` log markers and the live console —
+only pass if you set up the optional console / always-on setup described in
+`README.md`; with a plain Terminal window the first 3 ✓ are the ones that matter.)
 
 ## When the free trial ends
 
