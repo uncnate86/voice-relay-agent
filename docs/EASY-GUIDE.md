@@ -13,8 +13,10 @@ by copying and pasting the commands in this guide. No programming experience nee
 | **ngrok** | A secure "door" from the internet to your computer | Free tier |
 | **Python** | Runs the small server program on your computer | Free from [python.org](https://www.python.org/downloads/) |
 
-**What you need:** a computer (Mac or Windows), a phone to call yourself from, and
-about 45 minutes. No credit card is needed for the trial.
+**What you need:** a computer running **Mac or Windows** (the copy-paste commands
+below are written for those), a phone to call yourself from, and about 45 minutes.
+No credit card is needed for the trial. Linux users can follow along by adapting the
+commands (see the README).
 
 > **The honest fine print:** the Sinch trial is for learning — your test number
 > receives calls for two weeks, one call at a time, with calls capped at a few
@@ -52,8 +54,9 @@ Sinch. Your computer only shuffles text between Sinch and the AI.
 
 ## 1. Create your account
 
-1. Go to <https://dashboard.sinch.com/signup> and sign up (email, or Google/Microsoft
-   if offered). Confirm your email if they ask.
+1. Go to <https://dashboard.sinch.com/signup>. The first screen asks for your **email
+   address** — type it and click **Continue**. Sinch sends the next step (verifying
+   your email) to that address; follow it.
 2. Signing up with your own mobile number verifies it automatically — handy, because
    the trial lets you call **verified numbers** only, and that includes test calls.
 
@@ -109,18 +112,24 @@ Keep all three together in a safe note for now — you'll paste them into a file
 # Part 2 — NVIDIA: your free AI key
 
 1. Go to <https://build.nvidia.com> and sign in (or create a free account). This also
-   makes you a member of the free NVIDIA Developer Program.
-2. Open the **Models** page and filter for **Free Endpoint** (those are the ones included
-   in the free tier).
-3. Pick a small, fast chat model — phone calls need quick answers. Avoid "reasoning"
-   models for a phone bot; they spend their time "thinking" and can answer with
-   silence. Click the model you want.
-4. Click **Get API Key** (also labeled **Generate API Key**) and copy the key. It
-   starts with `nvapi-`. Store it like a password — anyone who has it can use your
-   quota. Accept the API Trial Terms if asked.
-5. Look at the model's name on that page and copy it **exactly** — that is your
-   **Model ID**. For example: `nvidia/nemotron-3.5-lightning-30b-a3b`. Model names
-   change over time, so always use the ID shown on the site today.
+   makes you a member of the free NVIDIA Developer Program. On your first visit a
+   cookie banner and a **"Before You Use AI Models"** notice may appear — click
+   **Reject Optional** (or **Accept All**), then **Acknowledge & Continue**.
+2. Open the **Models** page. In the **Filters** panel on the left, switch on **Free
+   Endpoint**, then click **Apply**. Those are the models included in the free tier.
+3. Pick a chat model and click it. Many of the free models are "reasoning" models that
+   think before answering, which can make a phone bot slow. The example used throughout
+   this guide is `nvidia/nemotron-3.5-lightning-30b-a3b`; if its replies feel slow,
+   come back and try another Free Endpoint model.
+4. Click **Generate API Key** (a button at the top right of the model page's code
+   sample; some pages label it **Get API Key**). If you're not signed in, a **"Sign In
+   to Get Started with NVIDIA AI"** box asks for your email — enter it, click **Next**,
+   and follow the sign-in step that arrives in your inbox. Copy the key (it starts
+   with `nvapi-`) and store it like a password — anyone who has it can use your quota.
+5. Note the model's **Model ID**: it is the last two parts of the page's web address.
+   On `https://build.nvidia.com/nvidia/nemotron-3.5-lightning-30b-a3b`, the Model ID
+   is `nvidia/nemotron-3.5-lightning-30b-a3b`. Model names change over time — always
+   copy the ID from the page's address today.
 
 Two things to know about the free tier:
 
@@ -142,12 +151,21 @@ The tunnel is a small program that lets Sinch reach the server on your computer.
 don't need to understand networking — just do these three steps.
 
 1. Go to <https://ngrok.com> and **Sign up** (free).
-2. Download ngrok for your computer from the download page (or follow the install
-   instructions your ngrok dashboard shows) and unzip it. On a Mac, drag `ngrok` into
-   your home folder.
+2. Get the program from <https://ngrok.com/download> — choose your computer:
+   - **Mac — Download tab:** download the macOS file, double-click it to unzip, and
+     drag the `ngrok` file into your home folder (the folder named after you, next to
+     Desktop). A file there is **not** on your system's path, so use `~/ngrok` in the
+     commands below (for example `~/ngrok http 8765`).
+   - **Mac — Homebrew tab:** if you already use Homebrew, run the
+     `brew install ngrok` command it shows — then plain `ngrok` works.
+   - **Windows:** download, unzip, and put `ngrok.exe` in your project folder. Use
+     `ngrok.exe` wherever this guide says `ngrok`.
 3. Your ngrok dashboard shows a one-line command like
-   `ngrok config add-authtoken 2abc...`. Copy it, paste it into Terminal (see Part 4
-   for how to open Terminal), press Enter. You only ever do this once.
+   `ngrok config add-authtoken 2abc...`. Copy it, paste it into Terminal (Part 4 shows
+   how to open Terminal), adding the right prefix — on Mac with the home-folder
+   download that means `~/ngrok config add-authtoken 2abc...`; on Windows
+   `ngrok.exe config add-authtoken 2abc...`; with Homebrew, plain `ngrok`. Press Enter.
+   You only ever do this once.
 
 **Don't start ngrok yet** — you'll do that in Part 6, together with the server.
 
@@ -159,21 +177,25 @@ don't need to understand networking — just do these three steps.
 
 # Part 4 — Python and the project files
 
-## 1. Install Python (skip if you already have it)
-
-1. Go to <https://www.python.org/downloads/> and download the big button for your
-   computer (Mac or Windows).
-2. Run the installer and keep clicking Continue / Agree / Install.
-   **Windows:** on the first screen, tick **"Add python.exe to PATH"** before clicking
-   Install.
-
-## 2. Open Terminal
+## 1. Open Terminal
 
 - **Mac:** press `Cmd + Space`, type `terminal`, press Enter.
 - **Windows:** open the Start menu, type `PowerShell`, press Enter.
 
 A black window with a blinking cursor opens. You'll paste commands into it — paste
 with `Cmd + V` (Mac) or `Right-click` / `Ctrl + V` (Windows), then press Enter.
+
+## 2. Check Python — install a newer one only if you need to
+
+1. In Terminal, type `python3 --version` (Windows: `python --version`) and press
+   Enter.
+   - If it says **3.10 or higher**, Python is ready — go to section 3.
+   - If it says **3.9** (that is macOS's built-in Python) or lower, install the
+     current one: go to <https://www.python.org/downloads/>, download the big button
+     for your computer (Mac or Windows), run the installer and keep clicking
+     Continue / Agree / Install. **Windows:** on the first screen tick **"Add
+     python.exe to PATH"** before Install. Then close Terminal, open a fresh one, and
+     check `python3 --version` again.
 
 ## 3. Get the project files
 
@@ -324,10 +346,11 @@ and fix it now — before the phone enters the picture.
 `Ctrl + C` stops anything.)
 
 ```bash
-ngrok http 8765
+ngrok http 8765          # Homebrew install, or Windows with ngrok.exe in this folder
+~/ngrok http 8765        # Mac, if you dragged ngrok into your home folder
 ```
 
-ngrok shows a **Forwarding** line like:
+(On Windows use `ngrok.exe http 8765`.) ngrok shows a **Forwarding** line like:
 
 ```text
 https://abc123.ngrok-free.app -> http://localhost:8765
@@ -407,7 +430,7 @@ Two windows, two commands:
 
 1. **Window 1:** `cd` to the project folder, then `./.venv/bin/python server.py`
    (Windows: `.venv\Scripts\python server.py`).
-2. **Window 2:** `ngrok http 8765`.
+2. **Window 2:** `ngrok http 8765` (Mac with the home-folder download: `~/ngrok http 8765`; Windows: `ngrok.exe http 8765`).
 3. Look at the ngrok **Forwarding** address. If it's the same as what's in Sinch, call
    and go. If it changed (it does on every ngrok restart), paste the new `wss://`
    address into the Sinch number's call behaviour and wait ~10 minutes.
@@ -472,9 +495,11 @@ model works with the same file (see the README).
 | Call answers but is silent, then ends | Mid-update (the 10-minute rule), or the greeting is very long | Wait 2–3 minutes and call again. Keep `GREETING` to one short sentence. |
 | Silence right after changing a setting or restarting | Sinch needs time to settle | Wait, then call. Never re-edit in the minute after a failure. |
 | Tunnel address changed on its own | Free ngrok rotates addresses per restart | Paste the new `wss://` address into Sinch, wait ~10 minutes. |
-| It answered but talks in circles or reads out "thinking" | You picked a reasoning model | Pick a non-reasoning model from the NVIDIA list (README explains), or run Ollama with `OLLAMA_THINK=0`. |
+| It answered but talks in circles, reads out "thinking", or is very slow | The model is a reasoning model (many free ones are) and its thinking step is on | Go back to build.nvidia.com and try another Free Endpoint model, or run Ollama locally with `OLLAMA_THINK=0`. |
+| `zsh: command not found: ngrok` | The ngrok file isn't on your system's path | Use `~/ngrok` (Mac, home-folder download) or `ngrok.exe` (Windows), or install with Homebrew (`brew install ngrok`). See Part 3. |
+| `pip install` fails with errors mentioning Python 3.9 | You are on macOS's built-in Python 3.9 | Install current Python from python.org (Part 4, step 2), open a fresh Terminal, delete the `.venv` folder, and repeat Part 4's install block. |
 | You get a "limit" or "quota" error from NVIDIA | Free-tier rate limit | Wait a minute; if it persists, try another Free Endpoint model. |
-| `python3: command not found` (Mac) | Python isn't installed | Install from python.org (Part 4) and open a fresh Terminal. |
+| `python3: command not found` (Mac) | Python isn't installed | Install from python.org (Part 4, step 2) and open a fresh Terminal. |
 | `.venv/bin/pip: No such file or directory` | The Python setup step didn't run | Re-run the Part 4 install block from the project folder. |
 | The console page is blank | You opened it before the server logged anything, or the wrong page | Start `serve_consoles.py`, make a call, then open <http://127.0.0.1:8877> again. |
 

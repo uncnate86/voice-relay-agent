@@ -21,7 +21,7 @@ lessons from taking it to a live call.
 | Phone number + speech | [Sinch Build Dashboard](https://dashboard.sinch.com/signup) | Free trial: test credits and a free voice test number that receives calls for your first 2 weeks. Trial calls are one at a time and capped at a few minutes. After the trial, add billing and rent a number. |
 | The AI | [NVIDIA NIM](https://build.nvidia.com) free API key | Free for prototyping, rate-limited (up to ~40 requests/minute for most models) and prompts are logged — don't send confidential data. Or run [Ollama](https://ollama.com) locally for free. OpenAI, Claude and Gemini keys also work. |
 | Public tunnel | [ngrok](https://ngrok.com) free tier | The free address rotates each time you restart ngrok. cloudflared and Tailscale Funnel also work. |
-| Python | [python.org](https://www.python.org/downloads/) | Python 3.10 or newer. |
+| Python | [python.org](https://www.python.org/downloads/) | Python 3.10 or newer. Check with `python3 --version` — macOS's built-in Python is 3.9, so install the current one from python.org if it reports 3.9. |
 
 ## How it works
 
@@ -67,6 +67,7 @@ Then expose the server and point Sinch at it:
 
 ```bash
 ngrok http 8765                         # → wss://<random>.ngrok-free.app (or: tailscale funnel --bg 8765)
+# Mac, if you dragged ngrok into your home folder: ~/ngrok http 8765
 ```
 
 Paste the SVAML from `docs/ARCHITECTURE.md` into the number's call behaviour (or run
@@ -96,8 +97,10 @@ MODEL=llama3.1:8b                       # any model you have pulled; OLLAMA_THIN
 and optionally `MODEL`; install the matching extra package from the comments in
 `requirements.txt`.
 
-> Phone conversations live or die on latency. Pick a small, fast, non-reasoning model —
-> reasoning models can burn the token budget "thinking" and speak nothing at all.
+> Phone conversations live or die on latency. Many free NVIDIA models are reasoning
+> models: they can think before answering, which makes the bot slow (or, if the token
+> budget runs out, silent). The example model is a reasoning-capable one — if replies
+> feel slow, try another Free Endpoint model. With Ollama, reasoning is off by default.
 
 ## Point Sinch at your server: two ways
 
