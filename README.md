@@ -43,10 +43,11 @@ graph TD
 - **Voice Relay protocol** (text messages over one WebSocket): `connect` / `answer` /
   `text`+`isLast` / `interrupt` / `dtmf` / `textPlayback*`. Not part of Sinch's REST
   contract — treat it as the example's contract.
-- **Inbound routing:** the number's dashboard voice configuration ("Configure call
-  behaviour" → Predefined call behaviour, SVAML embedded per number) points a
-  `VOICE_RELAY` destination at your `wss://` endpoint. A v2 voice service with the same
-  STATIC script is the alternative (that is what `apply-relay.sh` patches).
+- **Inbound routing:** the number points at a Voice API v2 *service* (Numbers → your
+  number → **Voice** tab → **App ID** → **Edit** → "My first service (Programmable
+  Voice)"). That service's **Configure call behaviour** → **Predefined call
+  behaviour** STATIC SVAML points a `VOICE_RELAY` destination at your `wss://`
+  endpoint; `apply-relay.sh` PATCHes the same script onto the service.
 
 ## Quick start (technical)
 
@@ -70,9 +71,11 @@ ngrok http 8765                         # → wss://<random>.ngrok-free.app (or:
 # Mac, if you dragged ngrok into your home folder: ~/ngrok http 8765
 ```
 
-Paste the SVAML from `docs/ARCHITECTURE.md` into the number's call behaviour (or run
-`./apply-relay.sh`, below), replacing the endpoint with your `wss://` address. Sinch
-can take up to ~10 minutes to propagate a change. Then call your number.
+Paste the SVAML from `docs/ARCHITECTURE.md` into the service's call behaviour in the
+dashboard (Voice & Video → Programmable Voice (BETA) → Services → My first service →
+**Configure call behaviour** → SVAML script), or run `./apply-relay.sh` (below),
+replacing the endpoint with your `wss://` address. Sinch can take up to ~10 minutes to
+propagate a change. Then call your number.
 
 ### Choosing an LLM
 
@@ -105,14 +108,17 @@ and optionally `MODEL`; install the matching extra package from the comments in
 ## Point Sinch at your server: two ways
 
 **A. Dashboard (no API keys needed).** In the [Sinch Build Dashboard](https://dashboard.sinch.com):
-Numbers → your number → Voice configuration → Configure call behaviour → Predefined call
-behaviour, and paste the STATIC SVAML from `docs/ARCHITECTURE.md` with your `wss://`
-endpoint. Save and allow ~10 minutes to propagate.
+Voice & Video → Programmable Voice (BETA) → Services → **My first service** →
+**Configure call behaviour** → **Predefined call behaviour**, and paste the STATIC
+SVAML from `docs/ARCHITECTURE.md` with your `wss://` endpoint into **SVAML script
+(JSON)**. Click **Save configuration** and allow ~10 minutes to propagate. (First
+point the number at the service: Numbers → your number → **Voice** tab → **App ID** →
+**Edit** → "My first service (Programmable Voice)" → **Save**.)
 
 **B. Scripts (needs your access key).** Create an access key at
 [dashboard.sinch.com/settings/access-keys](https://dashboard.sinch.com/settings/access-keys)
-and copy your Project ID from
-[dashboard.sinch.com/settings/project-settings](https://dashboard.sinch.com/settings/project-settings).
+— your Project ID is shown on the same page (or under Voice → Getting Started → Auth
+details).
 Put them in `.env.sinch` (gitignored):
 
 ```bash

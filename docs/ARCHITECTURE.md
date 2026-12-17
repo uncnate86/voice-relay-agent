@@ -163,9 +163,11 @@ bridges, and dials the relay leg.
 
 **Two ways to apply it:**
 
-1. **Dashboard, per number:** Numbers → your number → voice configuration →
-   "Configure call behaviour" → **Predefined call behaviour**, paste the SVAML.
-   The platform honors this first.
+1. **Dashboard, on the service:** Voice & Video → Programmable Voice (BETA) →
+   Services → your service → **Configure call behaviour** → **Predefined call
+   behaviour** → **SVAML script (JSON)**, paste the SVAML → **Save configuration**.
+   The number must point at the same service (Numbers → your number → **Voice** tab →
+   **App ID** → **Edit** → "My first service (Programmable Voice)" → **Save**).
 2. **API, on the service:** `./apply-relay.sh` PATCHes
    `PATCH /v2/projects/{PROJECT_ID}/services/{SERVICE_ID}` with `callBehavior.type = STATIC`
    and the same script, using `RELAY_WSS_URL` from `.env.sinch`.
@@ -242,11 +244,14 @@ covers crashes, not sleep).
    is planning prose ("The user is asking about… I should…"), which TTS reads aloud.
    Test a candidate with the smoke test and listen for natural, in-persona answers.
 3. **Numbers API PATCH** with `voiceConfiguration.serviceId` → 400 "Invalid type in
-   voice configuration: RTC" — no API route exists for v2 service assignment; dashboard
-   per-number SVAML is the working route.
-4. **A legacy RTC app binding** caused an instant error beep and hangup with no relay
-   log entries. Fix: configure the number's voice behaviour (per-number SVAML) and/or
-   keep a service holding the same script.
+   voice configuration: RTC" — the Numbers API only accepts an `appId` there. The
+   working route is the dashboard: Numbers → your number → **Voice** tab → **App ID** →
+   **Edit** → pick "My first service (Programmable Voice)" → **Save**. Afterwards the
+   Numbers API shows `voiceConfiguration.appId` equal to the v2 `serviceId`.
+4. **A legacy RTC app binding** ("Test Application (Voice & Video)") caused an instant
+   error beep and hangup with no relay log entries. Fix: point the number at the v2
+   service as in 3, and set that service's STATIC SVAML (the call behaviour lives on
+   the service, not the number).
 5. **Tunnel CLI argument order** (Tailscale): `tailscale funnel 8765 --bg` → "invalid
    argument format". Correct: `tailscale funnel --bg 8765`.
 6. **Docs MCP rate-limits** after ~10 rapid calls ("Service Unavailable" page); space

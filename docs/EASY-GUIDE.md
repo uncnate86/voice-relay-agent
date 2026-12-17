@@ -54,29 +54,56 @@ Sinch. Your computer only shuffles text between Sinch and the AI.
 
 ## 1. Create your account
 
-1. Go to <https://dashboard.sinch.com/signup>. The first screen asks for your **email
-   address** — type it and click **Continue**. Sinch sends the next step (verifying
-   your email) to that address; follow it.
-2. Signing up with your own mobile number verifies it automatically — handy, because
-   the trial lets you call **verified numbers** only, and that includes test calls.
+1. Go to <https://dashboard.sinch.com/signup> and type your **email address** — click
+   **Continue**.
+2. Choose how you'll sign in: **Create a passkey** (Face ID / Touch ID / Windows
+   Hello — fastest), or click **Continue with password** and pick a password. The
+   password needs at least **12 characters** and the strength meter has to say
+   **excellent**. Either way, follow the prompt.
+3. Sinch emails you a **6-digit code** — type it in.
+4. Enter your **mobile number**, then the **code Sinch texts you**. Your number is
+   now "verified" — handy, because the trial lets you call **verified numbers** only,
+   and that includes test calls.
+5. Enter your **first name, last name and country**, then finish. The country sets
+   your billing currency and your test number and can't be changed later.
+
+You land in the **Sinch Build Dashboard**.
+
+> **First time here? Answer the "Which product would you like to start with?" screen.**
+> A full-page list appears the first time (Messaging, Voice, Verification, ...).
+> Choose **Voice** and click **Get started**. If you don't, the Numbers and Settings
+> pages look like they load forever (empty white page) — pick a product and they work.
 
 ## 2. Accept the terms
 
 In the Sinch **Build Dashboard** (<https://dashboard.sinch.com>), open
-**Programmable Voice** and accept the terms and conditions. A default voice
-"service" is created for you automatically — that's the container your number and
-its call script belong to.
+**Voice & Video → Programmable Voice** in the left menu. It's labelled **BETA** — the
+first time it opens a **Beta Terms and Conditions – Voice API v2** panel: tick the
+box and click **Accept & Continue**.
+
+A default voice "service" called **My first service** is created for you
+automatically — that's the container your number and its call script belong to.
 
 ## 3. Activate your free test number
 
 Your free test number is waiting for you:
 
-1. Go to **Numbers** in the left menu, or open
+1. Go to **Numbers → Get virtual numbers** in the left menu, or open
    <https://dashboard.sinch.com/numbers/buy-numbers?show=get-test-number&redirect=numbers/overview>.
-2. Activate the test number. When a box asks for **Voice configuration**, choose your
-   **Programmable Voice default service**.
-3. You now have a real US phone number you can call. (You can't buy extra numbers
-   during the trial — the test number is the one.)
+2. In the **Activate your free test number** box, click **Activate**. The next screen
+   shows the number you'll get, **0 USD/month**, the features (SMS + voice) and the
+   terms — click **Get free test number**.
+3. You now have a real US phone number you can call (its page opens, showing the
+   number). You can't buy extra numbers during the trial — the test number is the one.
+
+**Point the number at your voice service (one-time, 30 seconds):**
+
+1. On the number's page, open the **Voice** tab.
+2. The **App ID** row shows a default test application. Click **Edit** next to it.
+3. In the dropdown pick **My first service (Programmable Voice)** — the default
+   service from step 2 — then click **Save**.
+4. The row now shows **Next App ID: My first service** and **Provisioning: Pending**.
+   That's normal — it finishes in the background while you do the next sections.
 
 > **Trial limits, so there are no surprises:** one call at a time; each call is capped
 > at a few minutes; the test number receives calls for your first two weeks; outbound
@@ -89,12 +116,16 @@ You **do not** need keys to make your first call if you paste the call script in
 dashboard (Part 7). But grab them now — they let the helper scripts configure Sinch for
 you, and they're how every Sinch API call is authenticated.
 
-1. Go to **Access keys**: <https://dashboard.sinch.com/settings/access-keys>
-2. Click **Create Access Key**. Give it a name like `voice-relay`.
-3. Copy the **Key ID** and the **Key Secret**. **The secret is shown only once** — if
-   you lose it, delete the key and make a new one.
-4. Find your **Project ID** at
-   <https://dashboard.sinch.com/settings/project-settings>.
+1. Go to **Settings → Access Keys** in the left menu (or open
+   <https://dashboard.sinch.com/settings/access-keys>).
+2. Click **Create access key**. Give it a name like `voice-relay`, then click
+   **Create**.
+3. Copy the **Key ID** and the **Key Secret** into a safe note. **The secret is shown
+   only once** — when you click **Close** it's gone. If you lose it, delete the key
+   and make a new one.
+4. Your **Project ID** is on the same Access Keys page (the **Project ID** box, e.g.
+   `My first project`). You can also see it in **Voice → Getting Started → Auth
+   details**, next to the Service ID.
 
 Keep all three together in a safe note for now — you'll paste them into a file called
 `.env.sinch` in Part 8. The names map like this:
@@ -366,13 +397,14 @@ wss://abc123.ngrok-free.app
 
 **Now tell Sinch to send calls to it:**
 
-1. Back in the Sinch Build Dashboard, go to **Numbers** → click your test number.
-2. Find the **Voice configuration** section and click **Edit** / **Configure call
-   behaviour**. (Dashboard labels move around; you're looking for anything mentioning
-   **call behaviour** or **SVAML**.)
-3. Choose **Predefined call behaviour** — the option where you paste a script.
-4. Delete whatever is in the editor and paste this **exactly**, replacing
-   `wss://abc123.ngrok-free.app` with your address:
+1. Back in the Sinch Build Dashboard, open **Voice & Video → Programmable Voice
+   (BETA) → Services** and click **My first service** (the service your number
+   points at from Part 1).
+2. Open the **Configure call behaviour** tab. **Predefined call behaviour** (the one
+   that says "Selected") is what you want — scroll down to the **SVAML script
+   (JSON)** editor.
+3. Click into the editor, select everything, delete it and paste this **exactly**,
+   replacing `wss://abc123.ngrok-free.app` with your address:
 
    ```json
    {
@@ -410,11 +442,12 @@ wss://abc123.ngrok-free.app
    slash at the end); `ttsVoice: "Emma"` is the voice that reads the replies;
    `sttLanguage: "en-US"` is the language callers speak.
 
-5. **Save it. Now wait about 10 minutes.** Sinch spreads configuration changes across
-   its network; calling sooner can ring, beep, and hang up. This wait is the number-one
+4. Click **Save configuration**. Now **wait about 10 minutes** — the page says so
+   too: "changes to call behavior may take up to 10 minutes to propagate across all
+   regions." Calling sooner can ring, beep, and hang up. This wait is the number-one
    cause of "it doesn't work".
 
-6. **Call your Sinch test number from your phone.** You should hear the greeting, ask a
+5. **Call your Sinch test number from your phone.** You should hear the greeting, ask a
    question, and get an answer. In Window 1 you'll see the live transcript scroll by.
 
 **If the call works: congratulations — you built an AI phone line.** To hang up the
@@ -433,7 +466,7 @@ Two windows, two commands:
 2. **Window 2:** `ngrok http 8765` (Mac with the home-folder download: `~/ngrok http 8765`; Windows: `ngrok.exe http 8765`).
 3. Look at the ngrok **Forwarding** address. If it's the same as what's in Sinch, call
    and go. If it changed (it does on every ngrok restart), paste the new `wss://`
-   address into the Sinch number's call behaviour and wait ~10 minutes.
+   address into the Sinch service's call behaviour (Configure call behaviour → SVAML script) and wait ~10 minutes.
 
 When you're done for the day, close both windows. Nothing runs, nothing bills.
 
@@ -491,7 +524,7 @@ model works with the same file (see the README).
 | Smoke test fails with `model not found` / 404 / "not available" | Your Model ID is wrong or no longer offered free | Go back to build.nvidia.com, pick a model with a **Free Endpoint**, copy the exact ID into `.env`, restart the server. |
 | Smoke test fails with `401` / unauthorized | The NVIDIA key is wrong or expired | Generate a new key at build.nvidia.com and update `.env`. |
 | Smoke test fails with "can't connect" | The server isn't running, or you're in the wrong folder | Make sure Window 1 shows "listening on ws://0.0.0.0:8765" and that both windows are in the project folder. |
-| Call beeps and hangs up instantly | Sinch can't reach your computer, or the script on the number is wrong | Is ngrok still running and showing a Forwarding address? Does the Sinch endpoint start `wss://` with no trailing slash? Did you change it in the last 10 minutes? Wait and retry. |
+| Call beeps and hangs up instantly | Sinch can't reach your computer, or the script on the service is wrong | Is ngrok still running and showing a Forwarding address? Does the Sinch endpoint start `wss://` with no trailing slash? Did you change it in the last 10 minutes? Wait and retry. |
 | Call answers but is silent, then ends | Mid-update (the 10-minute rule), or the greeting is very long | Wait 2–3 minutes and call again. Keep `GREETING` to one short sentence. |
 | Silence right after changing a setting or restarting | Sinch needs time to settle | Wait, then call. Never re-edit in the minute after a failure. |
 | Tunnel address changed on its own | Free ngrok rotates addresses per restart | Paste the new `wss://` address into Sinch, wait ~10 minutes. |
