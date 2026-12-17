@@ -4,7 +4,7 @@
 answered by an AI that listens, thinks, and talks back. You'll set it up yourself
 by copying and pasting the commands in this guide. No programming experience needed.
 
-**Prefer to watch?** [60-second video walkthrough](guide-video.mp4) — then follow the steps below.
+**Prefer to watch?** [Video walkthrough](guide-video.mp4) — about 100 seconds, with voice-over — then follow the steps below.
 
 
 **What it costs: $0 to try.**
