@@ -16,17 +16,16 @@ a real call (inbound, outbound, barge-in, fallback).
 ## Architecture
 
 ```mermaid
-graph TD
-    P[Caller's phone PSTN] -->|inbound to your Sinch number| S[Sinch Voice platform]
-    S -->|"STT transcript as JSON text"| W["server.py :8765<br>WebSocket · text-in/text-out"]
-    W -->|"LLM reply as text"| S
-    S -->|"TTS speaks it"| P
-    W -->|LangChain| L["LLM<br>NVIDIA NIM / Ollama / OpenAI-compatible"]
-    T["Public tunnel<br>ngrok / cloudflared / Tailscale Funnel<br>wss://YOUR-TUNNEL-ADDRESS"] -.public wss:// entry.-> W
-    S -->|"wss:// (TLS)"| T
+flowchart LR
+    P["Caller (PSTN)"] <-->|"audio"| S["Sinch Voice<br/>STT · TTS · barge-in"]
+    S <-->|"text · wss://"| T["Public tunnel<br/>ngrok / cloudflared / Tailscale"]
+    T <-->|"text"| W["server.py :8765<br/>WebSocket relay"]
+    W <-->|"prompt / reply"| L["LLM<br/>any LangChain chat model"]
 
-    style W fill:#e8f0fe
-    style L fill:#e8f0fe
+    classDef sinch fill:#fff4cc,stroke:#d4a72c,color:#111
+    classDef local fill:#dbeafe,stroke:#3b82f6,color:#111
+    class P,S sinch
+    class T,W,L local
 ```
 
 The point of Voice Relay: **Sinch owns audio**. Your server speaks a small message

@@ -32,18 +32,18 @@ lessons from taking it to a live call.
 ## How it works
 
 ```mermaid
-graph TD
-    P["Phone caller (PSTN)"] -->|"dials your Sinch number"| S["Sinch Voice platform<br>answer - listen (STT) - speak (TTS)"]
-    S -->|"caller's words as TEXT<br>wss:// (secure WebSocket)"| T["Tunnel<br>ngrok / cloudflared / Tailscale Funnel"]
-    T -->|"same text, delivered"| W["relay server (server.py :8765)<br>your computer - zero audio code"]
-    W -->|"question: plain text"| L["LLM endpoint<br>NVIDIA NIM (free) / Ollama / other"]
-    L -->|"answer: plain text"| W
-    W -->|"reply text"| T
-    T -->|"reply text"| S
-    S -->|"TTS reads it aloud"| P
-    style S fill:#fff6d1
-    style W fill:#aecfff
-    style L fill:#05968820
+flowchart LR
+    P["Phone caller"] -->|"call"| S["Sinch Voice<br/>STT · TTS"]
+    S <-->|"text · wss://"| T["Tunnel<br/>ngrok / cloudflared"]
+    T <-->|"text"| R["Relay server<br/>server.py :8765"]
+    R <-->|"prompt / reply"| L["LLM<br/>NVIDIA NIM / Ollama"]
+
+    classDef voice fill:#fff4cc,stroke:#d4a72c,color:#111
+    classDef local fill:#dbeafe,stroke:#3b82f6,color:#111
+    classDef model fill:#dcfce7,stroke:#16a34a,color:#111
+    class P,S voice
+    class T,R local
+    class L model
 ```
 
 - **Voice Relay protocol** (text messages over one WebSocket): `connect` / `answer` /

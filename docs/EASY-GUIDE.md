@@ -33,17 +33,20 @@ commands (see the README).
 ## The big picture
 
 ```mermaid
-graph TD
-    A["Someone dials<br>your Sinch number"] --> B["SINCH<br>the phone company for software<br>answers - listens - speaks"]
-    B -->|"turns speech into text<br>through a secure pipe"| C["TUNNEL (ngrok)<br>a door to your computer from the internet"]
-    C --> D["YOUR COMPUTER<br>one small program that moves text"]
-    D -->|"sends the caller's words"| E["NVIDIA AI BRAIN<br>free with your account"]
-    E -->|"writes the reply"| D
-    D -->|"sends the reply text back"| C
-    C -->|"text goes back to Sinch"| B
-    B -->|"Emma reads the reply aloud<br>to your caller"| A
-    style B fill:#fff6d1
-    style E fill:#d1f0e8
+flowchart LR
+    A["You call<br/>your Sinch number"] <-->|"voice"| B["Sinch<br/>listens and speaks"]
+    B <-->|"text · secure pipe"| C["Tunnel (ngrok)<br/>a door to your computer"]
+    C <-->|"text"| D["Your computer<br/>one small program"]
+    D <-->|"question / reply"| E["NVIDIA AI<br/>free with your account"]
+
+    classDef caller fill:#f3f4f6,stroke:#9ca3af,color:#111
+    classDef sinch fill:#fff4cc,stroke:#d4a72c,color:#111
+    classDef local fill:#dbeafe,stroke:#3b82f6,color:#111
+    classDef ai fill:#dcfce7,stroke:#16a34a,color:#111
+    class A caller
+    class B sinch
+    class C,D local
+    class E ai
 ```
 
 You never touch audio. The clever part — listening and talking — is done for you by
