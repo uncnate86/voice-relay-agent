@@ -33,7 +33,7 @@ lessons from taking it to a live call.
 
 ```mermaid
 flowchart LR
-    P["Phone caller"] -->|"call"| S["Sinch Voice<br/>STT · TTS"]
+    P["Phone caller"] <-->|"voice"| S["Sinch Voice<br/>STT · TTS"]
     S <-->|"text · wss://"| T["Tunnel<br/>ngrok / cloudflared"]
     T <-->|"text"| R["Relay server<br/>server.py :8765"]
     R <-->|"prompt / reply"| L["LLM<br/>NVIDIA NIM / Ollama"]
