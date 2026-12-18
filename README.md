@@ -1,18 +1,24 @@
 # voice-relay-agent
 
-A real phone number that answers with an AI — without writing any audio code.
-Sinch's **Voice Relay** does speech-to-text and text-to-speech at the platform edge.
-This small Python server sends plain text to an LLM and back to the call.
+**A real phone number that answers with an AI — without writing any audio code.**
+
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+[![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/downloads/)
+
+[![Watch the 94-second walkthrough](docs/screenshots/00-walkthrough-cover.png)](docs/guide-video.mp4)
 
 **New here? Start with the plain-English guide → [`docs/EASY-GUIDE.md`](docs/EASY-GUIDE.md).**
-It walks a non-engineer from creating a free Sinch account to their first phone call,
-using only free tiers.
+It walks a non-engineer from a free Sinch account to their first live phone call using only free tiers — 20 screenshots, a 94-second walkthrough video, and a copy-paste command at every step. No credit card needed to try.
+
+Sinch's **Voice Relay** does speech-to-text and text-to-speech at the platform edge. This small Python server sends plain text to an LLM and back to the call.
 
 Built from Sinch's [`voice-relay` tutorial](https://developers.sinch.com/docs/voice-2.0/tutorials/voice-relay)
 (repo: [`sinch/sinch-voice-tutorials`](https://github.com/sinch/sinch-voice-tutorials),
 Apache-2.0), with local fixes and extensions. See
 [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the protocol, ops notes, and the
 lessons from taking it to a live call.
+
+**Links:** [Setup guide](docs/EASY-GUIDE.md) · [Architecture](docs/ARCHITECTURE.md) · [Walkthrough video](docs/guide-video.mp4) · [Screenshots](docs/screenshots/)
 
 ## What you need (all free to try)
 
@@ -175,8 +181,10 @@ Launchd covers crashes, not sleep — keep the machine awake for demo days.
 | `apply-relay.sh` / `list-services.sh` / `check.sh` | Sinch configuration + day-of health check |
 | `docs/EASY-GUIDE.md` | **Non-technical walkthrough** — free account, keys, tunnel, first call |
 | `docs/ARCHITECTURE.md` | Engineering notes: architecture, wire protocol, ops, failure log |
+| `docs/guide-video.mp4` | 94-second video walkthrough of the guide (Qwen3-TTS narration) |
+| `docs/screenshots/` | 20 screenshots used in the plain-English guide |
 | `launchd/*.plist.example` | Auto-start LaunchAgent templates (logs in repo `logs/`) |
-| `video-relay-explainer.mp4` | 80-second architecture explainer |
+| `voice-relay-explainer.mp4` + `video_assets/` | 80-second architecture explainer (optional) |
 
 ## Local changes vs upstream tutorial
 
@@ -188,7 +196,7 @@ Launchd covers crashes, not sleep — keep the machine awake for demo days.
 5. Live-call console (`serve_consoles.py` + `console.html`) with full-text STT/TTS rows,
    per-turn latency and token usage.
 6. Day-of health check (`check.sh`) and Sinch-side helper scripts.
-7. Plain-English setup guide (`docs/EASY-GUIDE.md`).
+7. Plain-English setup guide (`docs/EASY-GUIDE.md`), 20 screenshots, and a video walkthrough.
 
 ## Notes, limits & privacy
 
@@ -201,6 +209,12 @@ Launchd covers crashes, not sleep — keep the machine awake for demo days.
   prototyping — don't route sensitive or production traffic through the free tier.
 - Model output goes straight to TTS. For real callers, add guardrails and keep the
   persona scoped; don't use this as an emergency or medical line.
+
+## Contributing
+
+Bug reports, fixes and docs improvements are welcome — open an issue or a pull request.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to run the local checks, and
+[SECURITY.md](SECURITY.md) for reporting security issues.
 
 ## License
 

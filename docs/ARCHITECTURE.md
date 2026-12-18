@@ -57,9 +57,11 @@ voice-relay-agent/
 ├── serve_consoles.py + console.html   # live-call console (SSE dashboard)
 ├── docs/EASY-GUIDE.md          # non-technical walkthrough
 ├── docs/ARCHITECTURE.md        # this document
+├── docs/guide-video.mp4        # 94-second walkthrough video (Qwen3-TTS narration)
+├── docs/screenshots/           # 20 screenshots used in the walkthrough
 ├── launchd/*.plist.example     # auto-start LaunchAgent templates (macOS)
 ├── logs/                       # runtime logs (gitignored)
-└── video_assets/, voice-relay-explainer.mp4   # explainer video
+└── video_assets/, voice-relay-explainer.mp4   # architecture explainer video
 ```
 
 Two `.env` files, two jobs: **`.env`** = agent config (provider, model, key, greeting;
