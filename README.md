@@ -24,7 +24,7 @@ lessons from taking it to a live call.
 
 | Piece | Free option | Notes |
 |---|---|---|
-| Phone number + speech | [Sinch Build Dashboard](https://dashboard.sinch.com/signup) | Free trial: test credits and a free voice test number that receives calls for your first 2 weeks. Trial calls are one at a time and capped at a few minutes. After the trial, add billing and rent a number. |
+| Phone number + speech | [Sinch Build Dashboard](https://dashboard.sinch.com/signup) | Free trial: test credits and a free voice test number that receives calls for your first 2 weeks ([trial limits](https://support.sinch.com/hc/en-us/articles/58114067584019-What-are-the-limits-of-a-Voice-API-v2-trial-account-and-how-do-I-upgrade)). Trial calls are one at a time and capped at a few minutes. After the trial, add billing and rent a number. |
 | The AI | [NVIDIA NIM](https://build.nvidia.com) free API key | Free for prototyping, rate-limited (up to ~40 requests/minute for most models) and prompts are logged — don't send confidential data. Or run [Ollama](https://ollama.com) locally for free. OpenAI, Claude and Gemini keys also work. |
 | Public tunnel | [ngrok](https://ngrok.com) free tier | The free address rotates each time you restart ngrok. cloudflared and Tailscale Funnel also work. |
 | Python | [python.org](https://www.python.org/downloads/) | Python 3.10 or newer. Check with `python3 --version` — macOS's built-in Python is 3.9, so install the current one from python.org if it reports 3.9. |

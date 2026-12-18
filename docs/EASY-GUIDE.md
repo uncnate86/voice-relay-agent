@@ -23,7 +23,7 @@ commands (see the README).
 
 > **The honest fine print:** the Sinch trial is for learning — your test number
 > receives calls for two weeks, one call at a time, with calls capped at a few
-> minutes. After that, you add a payment method to Sinch to keep a real number
+> minutes ([Sinch's trial limits](https://support.sinch.com/hc/en-us/articles/58114067584019-What-are-the-limits-of-a-Voice-API-v2-trial-account-and-how-do-I-upgrade)). After that, you add a payment method to Sinch to keep a real number
 > running (a few dollars a month plus pennies per minute). The NVIDIA free tier is
 > for prototyping: it's rate-limited and it logs the prompts and answers, so don't
 > send secrets or private data. Everything below works within those limits.
